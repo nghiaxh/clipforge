@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "assets": [
+    {
+      "id": "product-speaker",
+      "type": "glb",
+      "path": "models/product-speaker.glb",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts"
+    },
+    {
+      "id": "studio-soft",
+      "type": "hdri",
+      "path": "hdri/studio-soft.hdr",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts"
+    },
+    {
+      "id": "ambient-bed",
+      "type": "audio",
+      "path": "audio/ambient-bed.wav",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts"
+    }
+  ]
+}
