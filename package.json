@@ -1,0 +1,41 @@
+{
+  "name": "clipforge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "General-purpose, programmable, procedural 3D video generation engine",
+  "bin": {
+    "clipforge": "./dist/node/cli.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build:web": "vite build",
+    "build:node": "tsc -p tsconfig.node.json",
+    "build": "npm run build:web && npm run build:node",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clipforge": "tsx src/node/cli.ts"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.0",
+    "n8ao": "^1.9.3",
+    "postprocessing": "^6.39.0",
+    "three": "~0.187.0",
+    "three-bvh-csg": "0.0.19",
+    "three-mesh-bvh": "^0.9.11",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/three": "~0.187.0",
+    "playwright": "latest",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vite": "latest",
+    "vitest": "latest"
+  }
+}
