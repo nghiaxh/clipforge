@@ -1,0 +1,83 @@
+import path from "node:path";
+import { ZodError } from "zod";
+import { formatZodError, QualityPresetSchema } from "../../shared/schema/scene.schema.js";
+import type { QualityPreset } from "../../shared/types/core.js";
+import { runRenderPipeline } from "../pipeline/RenderPipeline.js";
+import type { GpuBackendOption } from "../pipeline/GpuDiagnostics.js";
+import { loadAndValidateSceneFile } from "./validate.js";
+
+export interface RenderCommandOptions {
+  sceneFile: string;
+  outputPath?: string;
+  quality?: string;
+  gpuBackend?: GpuBackendOption;
+  keepFrames?: boolean;
+}
+
+export async function runRender(options: RenderCommandOptions): Promise<number> {
+  let scene;
+  try {
+    scene = await loadAndValidateSceneFile(options.sceneFile);
+  } catch (err) {
+    if (err instanceof ZodError) {
+      console.error(`INVALID SCENE: ${options.sceneFile}\n${formatZodError(err)}`);
+      return 1;
+    }
+    console.error(`ERROR loading scene: ${err instanceof Error ? err.message : String(err)}`);
+    return 1;
+  }
+
+  let quality: QualityPreset | undefined;
+  if (options.quality) {
+    const parsed = QualityPresetSchema.safeParse(options.quality);
+    if (!parsed.success) {
+      console.error(`Invalid --quality value "${options.quality}". Expected: preview|standard|high|cinematic`);
+      return 1;
+    }
+    quality = parsed.data;
+  }
+
+  const baseName = path.basename(options.sceneFile, path.extname(options.sceneFile));
+  const outputPath = options.outputPath ?? path.resolve("output", `${baseName}.mp4`);
+
+  const controller = new AbortController();
+  const onSigInt = () => {
+    console.log("\nCancellation requested, cleaning up...");
+    controller.abort();
+  };
+  process.once("SIGINT", onSigInt);
+
+  try {
+    console.log(`Rendering "${scene.metadata.title}" -> ${outputPath}`);
+    const report = await runRenderPipeline({
+      scene,
+      outputPath,
+      quality,
+      gpuBackend: options.gpuBackend,
+      keepFrames: options.keepFrames,
+      signal: controller.signal,
+      onProgress: (frameIndex, totalFrames, frameMs) => {
+        const pct = Math.round(((frameIndex + 1) / totalFrames) * 100);
+        if (frameIndex === 0 || (frameIndex + 1) % 10 === 0 || frameIndex + 1 === totalFrames) {
+          console.log(
+            `  Frame ${frameIndex + 1}/${totalFrames} (${pct}%) - ${frameMs.toFixed(1)} ms`,
+          );
+        }
+      },
+    });
+
+    console.log(`\nDone in ${(report.durationMs / 1000).toFixed(2)}s`);
+    console.log(`  Output: ${report.outputPath}`);
+    console.log(`  GPU:    ${report.gpuInfo.renderer} (${report.gpuInfo.backend})`);
+    console.log(`  Avg:    ${report.avgFrameMs} ms/frame`);
+    if (report.warnings.length > 0) {
+      console.log(`  Warnings:\n    - ${report.warnings.join("\n    - ")}`);
+    }
+    return 0;
+  } catch (err) {
+    console.error(`Render failed: ${err instanceof Error ? err.message : String(err)}`);
+    return 1;
+  } finally {
+    process.off("SIGINT", onSigInt);
+  }
+}

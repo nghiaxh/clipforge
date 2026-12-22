@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "1.0",
+  "metadata": {
+    "title": "Hello Cube Vertical Slice",
+    "description": "Minimal deterministic 3D scene for vertical slice verification",
+    "category": "demo"
+  },
+  "video": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "durationSeconds": 2
+  },
+  "seed": 42,
+  "render": {
+    "quality": "standard",
+    "background": "#0f172a",
+    "toneMapping": "aces",
+    "exposure": 1.1,
+    "shadows": true
+  },
+  "materials": [
+    {
+      "id": "mat.accent",
+      "preset": "metal",
+      "color": "#38bdf8",
+      "roughness": 0.25,
+      "metalness": 0.75
+    },
+    {
+      "id": "mat.floor",
+      "preset": "matte",
+      "color": "#1e293b",
+      "roughness": 0.9
+    },
+    {
+      "id": "mat.ring",
+      "preset": "emissive",
+      "color": "#f59e0b",
+      "emissive": "#f59e0b",
+      "emissiveIntensity": 0.8
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main",
+      "startTime": 0,
+      "duration": 2,
+      "camera": {
+        "type": "perspective",
+        "fov": 42,
+        "position": [4.5, 3.2, 5.2],
+        "target": [0, 0.8, 0]
+      },
+      "lights": [
+        {
+          "id": "hemi",
+          "type": "hemisphere",
+          "skyColor": "#e0f2fe",
+          "groundColor": "#0f172a",
+          "intensity": 0.9
+        },
+        {
+          "id": "key",
+          "type": "directional",
+          "color": "#ffffff",
+          "intensity": 2.4,
+          "position": [6, 10, 6],
+          "castShadow": true
+        }
+      ],
+      "entities": [
+        {
+          "id": "floor",
+          "geometry": { "type": "plane", "width": 20, "height": 20 },
+          "materialId": "mat.floor",
+          "castShadow": false,
+          "receiveShadow": true,
+          "transform": {
+            "position": [0, 0, 0],
+            "rotation": [-1.5707963, 0, 0],
+            "scale": [1, 1, 1]
+          }
+        },
+        {
+          "id": "hero-cube",
+          "geometry": { "type": "box", "width": 1.4, "height": 1.4, "depth": 1.4 },
+          "materialId": "mat.accent",
+          "castShadow": true,
+          "receiveShadow": true,
+          "transform": {
+            "position": [0, 1.0, 0],
+            "rotation": [0, 0, 0],
+            "scale": [1, 1, 1]
+          }
+        },
+        {
+          "id": "accent-ring",
+          "geometry": { "type": "torus", "radius": 1.4, "tube": 0.08 },
+          "materialId": "mat.ring",
+          "castShadow": false,
+          "receiveShadow": false,
+          "transform": {
+            "position": [0, 1.0, 0],
+            "rotation": [1.5707963, 0, 0],
+            "scale": [1, 1, 1]
+          }
+        }
+      ],
+      "animations": [
+        {
+          "target": "hero-cube",
+          "property": "rotation",
+          "keyframes": [
+            { "time": 0, "value": [0, 0, 0], "ease": "power2.inOut" },
+            { "time": 2, "value": [0.6, 3.14159, 0.3] }
+          ]
+        },
+        {
+          "target": "hero-cube",
+          "property": "position",
+          "keyframes": [
+            { "time": 0, "value": [0, 0.9, 0], "ease": "sine.inOut" },
+            { "time": 1, "value": [0, 1.5, 0], "ease": "sine.inOut" },
+            { "time": 2, "value": [0, 0.9, 0] }
+          ]
+        },
+        {
+          "target": "camera",
+          "property": "camera.orbitAngle",
+          "keyframes": [
+            { "time": 0, "value": 0, "ease": "none" },
+            { "time": 2, "value": 0.9 }
+          ]
+        }
+      ]
+    }
+  ]
+}
