@@ -6,24 +6,37 @@ import {
   type SceneDefinition,
   type SceneSegment,
 } from "@shared/schema/scene.schema.js";
-import type { EngineStats, GpuInfo, QualityPreset } from "@shared/types/core.js";
+import { createPrng } from "@shared/prng.js";
+import type { ComponentInstance } from "@shared/types/component.js";
+import type { EngineStats, FrameContext, GpuInfo, QualityPreset } from "@shared/types/core.js";
+import { ComponentRegistry } from "@components/registry.js";
+import { registerBuiltinComponents } from "@components/builtin/coreComponents.js";
 import { ResourceTracker } from "./ResourceTracker.js";
 import { AnimationEngine } from "./AnimationEngine.js";
 import { RenderingEngine } from "./RenderingEngine.js";
+import { AssetLoader } from "./AssetLoader.js";
+import { OverlayEngine } from "./OverlayEngine.js";
 
 export class SceneEngine {
+  readonly registry = new ComponentRegistry();
   private readonly rendering: RenderingEngine;
   private readonly animation = new AnimationEngine();
   private readonly tracker = new ResourceTracker();
+  private readonly assets: AssetLoader;
+  private readonly overlays: OverlayEngine | null;
 
   private scene: THREE.Scene | null = null;
   private camera: THREE.Camera | null = null;
   private sceneDef: SceneDefinition | null = null;
+  private componentInstances: ComponentInstance[] = [];
   private totalFrames = 0;
   private lastShaderCompileMs = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, overlayRoot?: HTMLElement | null) {
     this.rendering = new RenderingEngine(canvas);
+    this.assets = new AssetLoader(this.rendering.renderer, this.tracker);
+    this.overlays = overlayRoot ? new OverlayEngine(overlayRoot) : null;
+    registerBuiltinComponents(this.registry);
   }
 
   async loadScene(
@@ -36,24 +49,85 @@ export class SceneEngine {
     this.sceneDef = sceneDef;
     this.totalFrames = Math.max(1, Math.round(sceneDef.video.durationSeconds * sceneDef.video.fps));
 
-    this.rendering.configure(sceneDef, options?.quality);
-
     const segment = sceneDef.scenes[0]!;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(sceneDef.render.background);
+
+    // Optional HDRI environment
+    if (sceneDef.render.hdriAssetId) {
+      const assetRef = sceneDef.assets.find((a) => a.id === sceneDef.render.hdriAssetId);
+      const hdriPath = assetRef ? assetRef.ref : sceneDef.render.hdriAssetId;
+      try {
+        scene.environment = await this.assets.loadHdri(hdriPath);
+      } catch {
+        // Keep scene lights active if HDRI is unavailable
+      }
+    }
 
     const materialMap = this.createMaterials(sceneDef.materials);
     const camera = this.createCamera(segment, sceneDef.video.width, sceneDef.video.height);
     const cameraTarget = new THREE.Vector3(...segment.camera.target);
     camera.lookAt(cameraTarget);
 
+    this.rendering.configure(sceneDef, scene, camera, options?.quality);
     this.addLights(scene, segment);
 
     const entities = new Map<string, THREE.Object3D>();
+    const compCtx = {
+      scene,
+      assets: this.assets,
+      getMaterial: (id?: string, fallbackColor?: string) =>
+        (id ? materialMap.get(id) : undefined) ??
+        this.tracker.track(
+          new THREE.MeshStandardMaterial({
+            color: new THREE.Color(fallbackColor ?? "#38bdf8"),
+            roughness: 0.45,
+            metalness: 0.15,
+          }),
+        ),
+      trackObject: (obj: THREE.Object3D) => this.tracker.trackObject(obj),
+      trackDisposable: <T extends { dispose(): void }>(res: T) => this.tracker.track(res),
+      createRng: (salt: string) => createPrng(sceneDef.seed, salt),
+    };
+
     for (const entityDef of segment.entities) {
-      const obj = this.createEntity(entityDef, materialMap);
-      scene.add(obj);
-      entities.set(entityDef.id, obj);
+      if (entityDef.component) {
+        const def = this.registry.get(entityDef.component);
+        if (!def) {
+          throw new Error(`Unknown component "${entityDef.component}" on entity "${entityDef.id}"`);
+        }
+        const validatedProps = def.schema.parse(entityDef.props ?? {});
+        const instance = await def.create(validatedProps, compCtx);
+        this.componentInstances.push(instance);
+        if (instance.object3D) {
+          instance.object3D.name = entityDef.name ?? entityDef.id;
+          instance.object3D.position.set(...entityDef.transform.position);
+          instance.object3D.rotation.set(...entityDef.transform.rotation);
+          instance.object3D.scale.set(...entityDef.transform.scale);
+          instance.object3D.visible = entityDef.visible;
+          scene.add(instance.object3D);
+          entities.set(entityDef.id, instance.object3D);
+        }
+      } else {
+        const obj = this.createEntity(entityDef, materialMap);
+        scene.add(obj);
+        entities.set(entityDef.id, obj);
+      }
+    }
+
+    for (const fx of segment.effects) {
+      const def = this.registry.get(fx.component);
+      if (!def) {
+        throw new Error(`Unknown effect component "${fx.component}" on effect "${fx.id}"`);
+      }
+      const validatedProps = def.schema.parse(fx.props ?? {});
+      const instance = await def.create(validatedProps, compCtx);
+      this.componentInstances.push(instance);
+      if (instance.object3D) {
+        instance.object3D.name = fx.id;
+        scene.add(instance.object3D);
+        entities.set(fx.id, instance.object3D);
+      }
     }
 
     this.tracker.trackObject(scene);
@@ -66,12 +140,17 @@ export class SceneEngine {
       cameraOrbitState: { baseOffset, angle: 0 },
     });
 
+    this.overlays?.load(segment.overlays, sceneDef.video.width, sceneDef.video.height);
+
     this.scene = scene;
     this.camera = camera;
 
-    this.animation.seek(0);
+    if (typeof document !== "undefined" && document.fonts) {
+      await document.fonts.ready;
+    }
+
     this.lastShaderCompileMs = this.rendering.compile(scene, camera);
-    this.rendering.render(scene, camera);
+    await this.renderFrame(0);
 
     return {
       totalFrames: this.totalFrames,
@@ -86,9 +165,25 @@ export class SceneEngine {
     }
 
     const clamped = Math.max(0, Math.min(frameIndex, this.totalFrames - 1));
-    const timeSeconds = clamped / this.sceneDef.video.fps;
+    const fps = this.sceneDef.video.fps;
+    const timeSeconds = clamped / fps;
+    const frameCtx: FrameContext = {
+      frameIndex: clamped,
+      totalFrames: this.totalFrames,
+      fps,
+      timeSeconds,
+      progress: clamped / Math.max(1, this.totalFrames - 1),
+      seed: this.sceneDef.seed,
+      width: this.sceneDef.video.width,
+      height: this.sceneDef.video.height,
+    };
 
     this.animation.seek(timeSeconds);
+    for (const inst of this.componentInstances) {
+      inst.update?.(frameCtx);
+    }
+
+    this.overlays?.update(frameCtx, this.camera);
     const frameRenderMs = this.rendering.render(this.scene, this.camera);
 
     const info = this.rendering.renderer.info;
@@ -103,7 +198,14 @@ export class SceneEngine {
   }
 
   disposeScene(): void {
+    for (const inst of this.componentInstances) {
+      inst.dispose?.();
+    }
+    this.componentInstances = [];
+    this.overlays?.clear();
     this.animation.dispose();
+    this.rendering.disposeComposer();
+    this.assets.clearCache();
     this.tracker.disposeAll();
     if (this.scene) {
       this.scene.clear();

@@ -1,8 +1,11 @@
 import { SceneEngine } from "./SceneEngine.js";
 import type { ClipForgeBrowserAPI } from "@shared/types/core.js";
 
-export function mountRuntimeBridge(canvas: HTMLCanvasElement): SceneEngine {
-  const engine = new SceneEngine(canvas);
+export function mountRuntimeBridge(
+  canvas: HTMLCanvasElement,
+  overlayRoot?: HTMLElement | null,
+): SceneEngine {
+  const engine = new SceneEngine(canvas, overlayRoot);
 
   const api: ClipForgeBrowserAPI = {
     loadScene: (scene, options) => engine.loadScene(scene, options),

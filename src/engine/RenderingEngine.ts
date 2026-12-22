@@ -1,11 +1,25 @@
 import * as THREE from "three";
+import {
+  BloomEffect,
+  BrightnessContrastEffect,
+  EffectComposer,
+  EffectPass,
+  HueSaturationEffect,
+  RenderPass,
+  SMAAEffect,
+  SMAAPreset,
+  type Effect,
+} from "postprocessing";
+import { N8AOPostPass } from "n8ao";
 import { QUALITY_PRESETS } from "@shared/presets.js";
 import type { GpuInfo, QualityPreset } from "@shared/types/core.js";
 import type { SceneDefinition } from "@shared/schema/scene.schema.js";
 
 export class RenderingEngine {
   readonly renderer: THREE.WebGLRenderer;
+  private composer: EffectComposer | null = null;
   private quality: QualityPreset = "standard";
+  private useComposer = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({
@@ -17,9 +31,17 @@ export class RenderingEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.localClippingEnabled = true;
   }
 
-  configure(sceneDef: SceneDefinition, qualityOverride?: QualityPreset): void {
+  configure(
+    sceneDef: SceneDefinition,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    qualityOverride?: QualityPreset,
+  ): void {
+    this.disposeComposer();
+
     this.quality = qualityOverride ?? sceneDef.render.quality;
     const preset = QUALITY_PRESETS[this.quality];
 
@@ -43,6 +65,78 @@ export class RenderingEngine {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         break;
     }
+
+    const pp = sceneDef.render.postprocessing;
+    const wantAo = (pp?.ao ?? preset.ao !== "none") && preset.ao !== "none";
+    const wantBloom = pp?.bloom?.enabled ?? preset.bloom;
+    const wantGrading = preset.colorGrading || Boolean(pp?.colorGrading);
+    const wantSmaa = preset.antialiasing !== "none";
+
+    this.useComposer = this.quality !== "preview" && (wantAo || wantBloom || wantGrading || wantSmaa);
+
+    if (!this.useComposer) {
+      return;
+    }
+
+    const composer = new EffectComposer(this.renderer, {
+      multisampling: wantAo ? 0 : 4,
+    });
+    composer.setSize(width, height, false);
+    composer.addPass(new RenderPass(scene, camera));
+
+    if (wantAo) {
+      try {
+        const aoPass = new N8AOPostPass(scene, camera, width, height);
+        aoPass.configuration.aoRadius = 1.5;
+        aoPass.configuration.intensity = 1.4;
+        aoPass.configuration.halfRes = preset.ao === "half";
+        composer.addPass(aoPass);
+      } catch {
+        // Fallback silently to rendering without AO if GPU/context rejects N8AO
+      }
+    }
+
+    const effects: Effect[] = [];
+    if (wantBloom) {
+      effects.push(
+        new BloomEffect({
+          intensity: pp?.bloom?.intensity ?? 0.35,
+          luminanceThreshold: pp?.bloom?.threshold ?? 0.9,
+          mipmapBlur: true,
+        }),
+      );
+    }
+
+    if (wantGrading) {
+      effects.push(
+        new BrightnessContrastEffect({
+          brightness: 0.0,
+          contrast: pp?.colorGrading?.contrast ?? 0.04,
+        }),
+      );
+      effects.push(
+        new HueSaturationEffect({
+          hue: 0.0,
+          saturation: pp?.colorGrading?.saturation ?? 0.04,
+        }),
+      );
+    }
+
+    if (wantSmaa) {
+      const smaaPreset =
+        preset.antialiasing === "smaa-ultra"
+          ? SMAAPreset.ULTRA
+          : preset.antialiasing === "smaa-high"
+            ? SMAAPreset.HIGH
+            : SMAAPreset.LOW;
+      effects.push(new SMAAEffect({ preset: smaaPreset }));
+    }
+
+    if (effects.length > 0) {
+      composer.addPass(new EffectPass(camera, ...effects));
+    }
+
+    this.composer = composer;
   }
 
   getShadowMapSize(): number {
@@ -57,7 +151,11 @@ export class RenderingEngine {
 
   render(scene: THREE.Scene, camera: THREE.Camera): number {
     const start = performance.now();
-    this.renderer.render(scene, camera);
+    if (this.useComposer && this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(scene, camera);
+    }
     return performance.now() - start;
   }
 
@@ -82,7 +180,16 @@ export class RenderingEngine {
     return { vendor, renderer, backend };
   }
 
+  disposeComposer(): void {
+    if (this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+    }
+    this.useComposer = false;
+  }
+
   dispose(): void {
+    this.disposeComposer();
     this.renderer.dispose();
   }
 }
