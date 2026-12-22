@@ -3,6 +3,9 @@ import { parseArgs } from "node:util";
 import { runDoctor } from "./commands/doctor.js";
 import { runValidate } from "./commands/validate.js";
 import { runRender } from "./commands/render.js";
+import { runTemplates } from "./commands/templates.js";
+import { runPreview } from "./commands/preview.js";
+import { runBatch } from "./commands/batch.js";
 import type { GpuBackendOption } from "./pipeline/GpuDiagnostics.js";
 
 function printHelp(): void {
@@ -10,11 +13,11 @@ function printHelp(): void {
 
 Usage:
   clipforge doctor [--gpu auto|d3d11|vulkan|egl|swiftshader]
+  clipforge templates [export <template-id> [output.json]]
   clipforge validate <scene.json>
+  clipforge preview
   clipforge render <scene.json> [-o output.mp4] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader] [--keep-frames]
-  clipforge templates   (coming in Milestone 4)
-  clipforge preview     (coming in Milestone 2)
-  clipforge batch       (coming in Milestone 3)
+  clipforge batch <scenes-dir> [-o out-dir] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader]
 `);
 }
 
@@ -29,13 +32,14 @@ async function main(): Promise<void> {
   if (command === "doctor") {
     const { values } = parseArgs({
       args: rest,
-      options: {
-        gpu: { type: "string", default: "auto" },
-      },
+      options: { gpu: { type: "string", default: "auto" } },
       allowPositionals: false,
     });
-    const code = await runDoctor({ gpuBackend: values.gpu as GpuBackendOption });
-    process.exit(code);
+    process.exit(await runDoctor({ gpuBackend: values.gpu as GpuBackendOption }));
+  }
+
+  if (command === "templates") {
+    process.exit(await runTemplates(rest));
   }
 
   if (command === "validate") {
@@ -44,8 +48,11 @@ async function main(): Promise<void> {
       console.error("Usage: clipforge validate <scene.json>");
       process.exit(1);
     }
-    const code = await runValidate(sceneFile);
-    process.exit(code);
+    process.exit(await runValidate(sceneFile));
+  }
+
+  if (command === "preview") {
+    process.exit(await runPreview());
   }
 
   if (command === "render") {
@@ -64,14 +71,40 @@ async function main(): Promise<void> {
       console.error("Usage: clipforge render <scene.json> [-o output.mp4]");
       process.exit(1);
     }
-    const code = await runRender({
-      sceneFile,
-      outputPath: values.output,
-      quality: values.quality,
-      gpuBackend: values.gpu as GpuBackendOption,
-      keepFrames: values["keep-frames"],
+    process.exit(
+      await runRender({
+        sceneFile,
+        outputPath: values.output,
+        quality: values.quality,
+        gpuBackend: values.gpu as GpuBackendOption,
+        keepFrames: values["keep-frames"],
+      }),
+    );
+  }
+
+  if (command === "batch") {
+    const { values, positionals } = parseArgs({
+      args: rest,
+      options: {
+        output: { type: "string", short: "o" },
+        quality: { type: "string", short: "q" },
+        gpu: { type: "string", default: "auto" },
+      },
+      allowPositionals: true,
     });
-    process.exit(code);
+    const scenesDir = positionals[0];
+    if (!scenesDir) {
+      console.error("Usage: clipforge batch <scenes-dir> [-o out-dir]");
+      process.exit(1);
+    }
+    process.exit(
+      await runBatch({
+        scenesDir,
+        outDir: values.output,
+        quality: values.quality,
+        gpuBackend: values.gpu as GpuBackendOption,
+      }),
+    );
   }
 
   console.error(`Unknown command: ${command}\n`);

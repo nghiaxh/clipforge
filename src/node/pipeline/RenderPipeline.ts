@@ -5,14 +5,20 @@ import { parseSceneDefinition, type SceneDefinition } from "../../shared/schema/
 import type { QualityPreset, RenderReport } from "../../shared/types/core.js";
 import { startLocalServer } from "./LocalServer.js";
 import { renderFramesInBrowser } from "./BrowserRenderer.js";
-import { encodeImageSequenceToMp4 } from "./FfmpegComposer.js";
+import {
+  encodeImageSequenceToMp4,
+  type CaptionMode,
+  type ResolvedAudioTrack,
+} from "./FfmpegComposer.js";
 import type { GpuBackendOption } from "./GpuDiagnostics.js";
+import { AssetManager } from "../assets/AssetManager.js";
 
 export interface RenderPipelineOptions {
   scene: SceneDefinition;
   outputPath: string;
   quality?: QualityPreset;
   gpuBackend?: GpuBackendOption;
+  captionMode?: CaptionMode;
   keepFrames?: boolean;
   webRoot?: string;
   assetsRoot?: string;
@@ -56,11 +62,36 @@ export async function runRenderPipeline(options: RenderPipelineOptions): Promise
       signal: options.signal,
     });
 
+    const audioTracks: ResolvedAudioTrack[] = [];
+    if (scene.audio?.tracks.length) {
+      const assetManager = new AssetManager(assetsRoot);
+      try {
+        await assetManager.loadManifest();
+      } catch {
+        // Allow direct relative paths even if manifest.json is absent
+      }
+      for (const track of scene.audio.tracks) {
+        const assetRef = scene.assets.find((a) => a.id === track.assetId);
+        const ref = assetRef ? assetRef.ref : track.assetId;
+        audioTracks.push({
+          filePath: assetManager.resolveFilePath(ref),
+          startTime: track.startTime,
+          volume: track.volume,
+          fadeIn: track.fadeIn,
+          fadeOut: track.fadeOut,
+        });
+      }
+    }
+
     await encodeImageSequenceToMp4({
       framesDir,
       outputPath,
       fps: scene.video.fps,
+      durationSeconds: scene.video.durationSeconds,
       quality,
+      audioTracks,
+      captions: scene.captions,
+      captionMode: options.captionMode,
       signal: options.signal,
     });
 
