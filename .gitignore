@@ -4,5 +4,8 @@ output/
 .clipforge-tmp/
 coverage/
 *.log
+# Generated scenes stay local; keep the directory itself
+scenes/*
+!scenes/.gitkeep
 .DS_Store
 Thumbs.db
