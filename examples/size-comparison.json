@@ -1,0 +1,342 @@
+{
+  "schemaVersion": "1.0",
+  "metadata": {
+    "title": "Object Size Comparison",
+    "category": "size-comparison"
+  },
+  "video": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "durationSeconds": 6
+  },
+  "seed": 404,
+  "render": {
+    "quality": "standard",
+    "background": "#0f172a",
+    "toneMapping": "aces",
+    "exposure": 1.05,
+    "shadows": true
+  },
+  "assets": [],
+  "materials": [],
+  "fragments": [],
+  "scenes": [
+    {
+      "id": "main",
+      "startTime": 0,
+      "duration": 6,
+      "camera": {
+        "type": "perspective",
+        "fov": 42,
+        "near": 0.1,
+        "far": 1000,
+        "zoom": 1,
+        "position": [
+          0,
+          3.2,
+          9.5
+        ],
+        "target": [
+          0,
+          2,
+          0
+        ]
+      },
+      "lights": [
+        {
+          "id": "hemi",
+          "type": "hemisphere",
+          "skyColor": "#e0f2fe",
+          "groundColor": "#1e293b",
+          "intensity": 0.9
+        },
+        {
+          "id": "sun",
+          "type": "directional",
+          "color": "#ffffff",
+          "intensity": 2.2,
+          "position": [
+            8,
+            16,
+            10
+          ],
+          "castShadow": true
+        }
+      ],
+      "entities": [
+        {
+          "id": "grid",
+          "component": "environment.ground-grid",
+          "castShadow": true,
+          "receiveShadow": true,
+          "visible": true,
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "props": {
+            "size": 40,
+            "divisions": 40
+          }
+        },
+        {
+          "id": "obj-0",
+          "geometry": {
+            "type": "box",
+            "width": 1.1,
+            "height": 1.8,
+            "depth": 1.1
+          },
+          "color": "#38bdf8",
+          "castShadow": true,
+          "receiveShadow": true,
+          "visible": true,
+          "transform": {
+            "position": [
+              0,
+              0.9,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "id": "obj-1",
+          "geometry": {
+            "type": "box",
+            "width": 1.1,
+            "height": 3.2,
+            "depth": 1.1
+          },
+          "color": "#22c55e",
+          "castShadow": true,
+          "receiveShadow": true,
+          "visible": true,
+          "transform": {
+            "position": [
+              2.6,
+              1.6,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "id": "obj-2",
+          "geometry": {
+            "type": "box",
+            "width": 1.1,
+            "height": 5.5,
+            "depth": 1.1
+          },
+          "color": "#f59e0b",
+          "castShadow": true,
+          "receiveShadow": true,
+          "visible": true,
+          "transform": {
+            "position": [
+              5.2,
+              2.75,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "id": "obj-3",
+          "geometry": {
+            "type": "box",
+            "width": 1.1,
+            "height": 8.5,
+            "depth": 1.1
+          },
+          "color": "#a855f7",
+          "castShadow": true,
+          "receiveShadow": true,
+          "visible": true,
+          "transform": {
+            "position": [
+              7.800000000000001,
+              4.25,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "effects": [],
+      "animations": [
+        {
+          "target": "camera",
+          "property": "camera.position",
+          "keyframes": [
+            {
+              "time": 0,
+              "value": [
+                -1,
+                2.6,
+                8.5
+              ],
+              "ease": "power1.inOut"
+            },
+            {
+              "time": 6,
+              "value": [
+                8.8,
+                5.8,
+                13.5
+              ],
+              "ease": "power1.inOut"
+            }
+          ]
+        },
+        {
+          "target": "camera",
+          "property": "camera.target",
+          "keyframes": [
+            {
+              "time": 0,
+              "value": [
+                0,
+                1.2,
+                0
+              ],
+              "ease": "power1.inOut"
+            },
+            {
+              "time": 6,
+              "value": [
+                7.800000000000001,
+                4,
+                0
+              ],
+              "ease": "power1.inOut"
+            }
+          ]
+        }
+      ],
+      "overlays": [
+        {
+          "id": "title",
+          "space": "screen",
+          "type": "title",
+          "startTime": 0,
+          "position": {
+            "x": "50%",
+            "y": "9%"
+          },
+          "props": {
+            "text": "Height Comparison"
+          }
+        },
+        {
+          "id": "lbl-0",
+          "space": "world",
+          "type": "label",
+          "startTime": 0,
+          "worldPosition": [
+            0,
+            2.3,
+            0
+          ],
+          "props": {
+            "text": "Human (1.8m)"
+          }
+        },
+        {
+          "id": "lbl-1",
+          "space": "world",
+          "type": "label",
+          "startTime": 0,
+          "worldPosition": [
+            2.6,
+            3.7,
+            0
+          ],
+          "props": {
+            "text": "Bus (3.2m)"
+          }
+        },
+        {
+          "id": "lbl-2",
+          "space": "world",
+          "type": "label",
+          "startTime": 0,
+          "worldPosition": [
+            5.2,
+            6,
+            0
+          ],
+          "props": {
+            "text": "Giraffe (5.5m)"
+          }
+        },
+        {
+          "id": "lbl-3",
+          "space": "world",
+          "type": "label",
+          "startTime": 0,
+          "worldPosition": [
+            7.800000000000001,
+            9,
+            0
+          ],
+          "props": {
+            "text": "House (8.5m)"
+          }
+        }
+      ]
+    }
+  ],
+  "captions": []
+}
