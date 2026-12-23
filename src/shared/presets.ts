@@ -1,12 +1,17 @@
 import type { QualityPreset } from "./types/core.js";
 
 export interface QualityPresetConfig {
+  /**
+   * Planned internal render scale. The v0.1 renderer always renders at the
+   * configured video width/height with pixel ratio 1.
+   */
   resolutionScale: number;
   shadows: boolean;
   shadowMapSize: number;
   antialiasing: "none" | "smaa-low" | "smaa-high" | "smaa-ultra";
   ao: "none" | "half" | "full";
   bloom: boolean;
+  /** Reserved: depth of field is not yet wired into the post-processing composer. */
   dof: boolean;
   colorGrading: boolean;
   ffmpegCrf: number;

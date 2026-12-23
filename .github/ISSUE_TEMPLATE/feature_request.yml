@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a new component, template, CLI option, or engine capability
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to create or automate?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, CLI flag, component schema, or template parameters you expect.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Component
+        - Template
+        - Engine / rendering
+        - CLI / pipeline
+        - Preview UI
+        - Documentation / tooling
+        - Other
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

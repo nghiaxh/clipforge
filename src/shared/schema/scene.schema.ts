@@ -207,8 +207,11 @@ export const CaptionSchema = z.object({
 
 export const SceneSegmentSchema = z.object({
   id: z.string().min(1),
+  /** Reserved for multi-segment timelines; only the first segment is rendered in v0.1. */
   startTime: z.number().min(0).default(0),
+  /** Reserved for multi-segment timelines; video.durationSeconds controls the render length in v0.1. */
   duration: z.number().positive(),
+  /** Reserved for multi-segment timelines; transitions are not yet applied in v0.1. */
   transitionIn: z
     .object({
       type: z.enum(["none", "fade"]).default("none"),
@@ -283,7 +286,8 @@ export const SceneDefinitionSchema = z.object({
               focusDistance: z.number().positive().default(10),
               aperture: z.number().positive().default(0.02),
             })
-            .optional(),
+            .optional()
+            .describe("Reserved: parsed by the schema but not applied by the v0.1 renderer."),
           colorGrading: z
             .object({
               contrast: z.number().min(-1).max(1).default(0),
@@ -302,7 +306,9 @@ export const SceneDefinitionSchema = z.object({
     }),
   assets: z.array(AssetReferenceSchema).default([]),
   materials: z.array(MaterialDefinitionSchema).default([]),
+  /** Reserved fragment IDs; fragment resolution is not yet implemented in v0.1. */
   fragments: z.array(z.string()).default([]),
+  /** Scene segments. Only the first segment is rendered in v0.1 (see SceneSegmentSchema). */
   scenes: z.array(SceneSegmentSchema).min(1),
   audio: z
     .object({
