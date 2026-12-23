@@ -7,7 +7,53 @@
       "path": "models/product-speaker.glb",
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
-      "attribution": "Generated locally by scripts/generate-assets.ts"
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "9bedee85f61ba482f8243043472e6ad8713f77b8ae5179cd94f0ac5de54ad744"
+    },
+    {
+      "id": "product-camera",
+      "type": "glb",
+      "path": "models/product-camera.glb",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "2e5a87f62138653de7c6f22d04813539b1b86ebf744564643bc1fc2df340ca79"
+    },
+    {
+      "id": "product-lamp",
+      "type": "glb",
+      "path": "models/product-lamp.glb",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "032c9dab5ff19d3fc4c56677b89ef8a5fe7f1a5696e68fd1855bf5af3f7ceecd"
+    },
+    {
+      "id": "furniture-table",
+      "type": "glb",
+      "path": "models/furniture-table.glb",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "989b616346fb429cd03471f3dd03a2bfafd0f1c2e533a680d9cca74f2353266e"
+    },
+    {
+      "id": "furniture-chair",
+      "type": "glb",
+      "path": "models/furniture-chair.glb",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "901458ae9e3e1cf3242319ab102e69e53f38f2bfc7d5e01492ac7f9adfdac852"
+    },
+    {
+      "id": "mechanical-gear",
+      "type": "glb",
+      "path": "models/mechanical-gear.glb",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "88f37f65462f6bddb0b9727ac6b850b2b3d54707c80b7a05a26915b73dc6aa85"
     },
     {
       "id": "studio-soft",
@@ -15,7 +61,44 @@
       "path": "hdri/studio-soft.hdr",
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
-      "attribution": "Generated locally by scripts/generate-assets.ts"
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "7e92db878cdedf5e9481e06bc5ec8dac57984f3b2c6e139eeef10f6039294fd5"
+    },
+    {
+      "id": "studio-warm",
+      "type": "hdri",
+      "path": "hdri/studio-warm.hdr",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "558e7e1964c07577a74960c7a3c446a522398efa1332976737d507a7c2a4f892"
+    },
+    {
+      "id": "sunset-sky",
+      "type": "hdri",
+      "path": "hdri/sunset-sky.hdr",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "6d55465f4bf3dd8f41e27ff77145e61f671dc852585e9b18832ae75bedcb2bf2"
+    },
+    {
+      "id": "night-city",
+      "type": "hdri",
+      "path": "hdri/night-city.hdr",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "68ad71d4d1205f8681c0f6defc287a668b7249e7d700fe1c7b14a61b33ef72f3"
+    },
+    {
+      "id": "overcast-day",
+      "type": "hdri",
+      "path": "hdri/overcast-day.hdr",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "959312424a598107482bc98b709ddd45e58749d8ec9920991ff2daf5e40740cd"
     },
     {
       "id": "ambient-bed",
@@ -23,7 +106,71 @@
       "path": "audio/ambient-bed.wav",
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
-      "attribution": "Generated locally by scripts/generate-assets.ts"
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "68cdcfc54c6bf6916dac87a6b58ad4d23f454761dd4fb06720b176c15dedb0e1"
+    },
+    {
+      "id": "ambient-warm",
+      "type": "audio",
+      "path": "audio/ambient-warm.wav",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "4a338ad6e7c26597fa3f885f8874985313457f16708c37a18d6ffdd879ca5d75"
+    },
+    {
+      "id": "ambient-deep",
+      "type": "audio",
+      "path": "audio/ambient-deep.wav",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "766b418c6061612e1b06cc4d4c42b1297af696b6b55baec216c9c9fe1d6f4724"
+    },
+    {
+      "id": "chime-notify",
+      "type": "audio",
+      "path": "audio/chime-notify.wav",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "39d66030e029589b42f80c985792c7d622d019d8c5539998958480255b7702b0"
+    },
+    {
+      "id": "impact-cinematic",
+      "type": "audio",
+      "path": "audio/impact-cinematic.wav",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "4ac70449bea74eb3a1895d577129cdab568ef25462ac2b031b43ab0e9e75b4ad"
+    },
+    {
+      "id": "whoosh-transition",
+      "type": "audio",
+      "path": "audio/whoosh-transition.wav",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "81ea40a6b6fc67424f6e9b504a41dc5b42501b57b2a2e362f9a8506e5da42505"
+    },
+    {
+      "id": "grid-panel",
+      "type": "texture",
+      "path": "textures/grid-panel.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "cea7e104899b181cee4094a475aa6751f946240c547576c2a2d905ae04c7f733"
+    },
+    {
+      "id": "brushed-metal",
+      "type": "texture",
+      "path": "textures/brushed-metal.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "6ca0b42c562cc13cfa0ec3934d8b9ab46c0b21b45327f68f7b5c49ff15c2f0d0"
     }
   ]
 }
