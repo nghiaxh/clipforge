@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getTemplateRegistry } from "../../src/templates/registry.js";
 import { parseSceneDefinition } from "../../src/shared/schema/scene.schema.js";
@@ -37,6 +39,17 @@ describe("MVP templates & asset manifest", () => {
           expect(() => parseSceneDefinition(presetScene)).not.toThrow();
         }
       }
+    }
+  });
+
+  it("ships committed examples that match the default template output", async () => {
+    const registry = getTemplateRegistry();
+    for (const tpl of registry.list()) {
+      const examplePath = path.resolve("examples", `${tpl.id}.json`);
+      const raw = await fs.readFile(examplePath, "utf8");
+      const example = parseSceneDefinition(JSON.parse(raw));
+      const expected = parseSceneDefinition(tpl.buildScene(tpl.defaultParams));
+      expect(example).toEqual(expected);
     }
   });
 
