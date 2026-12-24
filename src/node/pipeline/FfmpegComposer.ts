@@ -186,40 +186,46 @@ export async function encodeImageSequenceToMp4(options: EncodeOptions): Promise<
 
   const executable = getFfmpegExecutable();
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(executable, args, {
-      cwd: options.framesDir,
-      stdio: ["ignore", "pipe", "pipe"],
+  try {
+    options.signal?.throwIfAborted();
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(executable, args, {
+        cwd: options.framesDir,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+
+      let stderr = "";
+      child.stderr.on("data", (chunk: Buffer) => {
+        stderr += chunk.toString();
+      });
+
+      const onAbort = () => {
+        child.kill("SIGTERM");
+      };
+      options.signal?.addEventListener("abort", onAbort, { once: true });
+
+      child.once("error", (err) => {
+        options.signal?.removeEventListener("abort", onAbort);
+        reject(new Error(`FFmpeg failed to start: ${err.message}`));
+      });
+
+      child.once("close", (code) => {
+        options.signal?.removeEventListener("abort", onAbort);
+        if (options.signal?.aborted) {
+          reject(new Error("FFmpeg encoding aborted"));
+          return;
+        }
+        if (code !== 0) {
+          reject(new Error(`FFmpeg exited with code ${code}: ${stderr.trim()}`));
+          return;
+        }
+        resolve();
+      });
     });
 
-    let stderr = "";
-    child.stderr.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString();
-    });
-
-    const onAbort = () => {
-      child.kill("SIGTERM");
-    };
-    options.signal?.addEventListener("abort", onAbort, { once: true });
-
-    child.once("error", (err) => {
-      options.signal?.removeEventListener("abort", onAbort);
-      reject(new Error(`FFmpeg failed to start: ${err.message}`));
-    });
-
-    child.once("close", (code) => {
-      options.signal?.removeEventListener("abort", onAbort);
-      if (options.signal?.aborted) {
-        reject(new Error("FFmpeg encoding aborted"));
-        return;
-      }
-      if (code !== 0) {
-        reject(new Error(`FFmpeg exited with code ${code}: ${stderr.trim()}`));
-        return;
-      }
-      resolve();
-    });
-  });
-
-  await fs.rename(tempOutput, options.outputPath);
+    await fs.rename(tempOutput, options.outputPath);
+  } catch (error) {
+    await fs.rm(tempOutput, { force: true });
+    throw error;
+  }
 }

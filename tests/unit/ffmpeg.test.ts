@@ -38,6 +38,18 @@ describe("FfmpegComposer", () => {
     expect(args).toContain("subtitles=captions.srt");
   });
 
+  it("omits captions when disabled", () => {
+    const args = buildFfmpegArgs({
+      inputPattern: "frame_%06d.png",
+      outputPath: "out.mp4",
+      fps: 30,
+      quality: "preview",
+      srtFileName: "captions.srt",
+      captionMode: "none",
+    });
+    expect(args.join(" ")).not.toContain("captions.srt");
+  });
+
   it("formats SRT timestamps accurately", () => {
     const srt = buildSrtContent([
       { startTime: 0.5, endTime: 3.25, text: "Hello ClipForge" },
