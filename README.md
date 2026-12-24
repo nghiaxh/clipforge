@@ -1,6 +1,6 @@
 # ClipForge
 
-**Programmable, procedural 3D video engine — turn validated scene JSON into deterministic MP4 videos.**
+**Programmable, procedural 3D video engine: turn validated scene JSON into deterministic MP4 videos.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.1.0-38bdf8?style=flat-square)](package.json)
@@ -17,7 +17,7 @@
 
 ClipForge is a general-purpose, programmable, procedural 3D video generation engine built with TypeScript, Three.js, GSAP, `postprocessing`, `n8ao`, `three-bvh-csg`, Zod, Vite, Playwright, and FFmpeg.
 
-It takes a validated `scene.json` (or one of 8 built-in templates), renders every frame deterministically in headless Chromium, and encodes an H.264 + AAC MP4 offline — no AI service, no cloud dependency, no manual editor.
+It takes a validated `scene.json` (or one of 8 built-in templates), renders every frame deterministically in headless Chromium, and encodes an H.264 + AAC MP4 offline. No AI service, no cloud dependency, no manual editor.
 
 ## Table of Contents
 
@@ -41,17 +41,17 @@ It takes a validated `scene.json` (or one of 8 built-in templates), renders ever
 
 ## Features
 
-- **Schema-validated scene format (v1.0)** — Zod validation with field-level error paths, JSON-only scenes (no arbitrary code execution), configurable video size, FPS, duration, and seed.
-- **Deterministic animation** — discrete clock (`timeSeconds = frameIndex / fps`), paused GSAP master timeline, seeded PRNG, and stateless procedural effects; seeking to any frame yields the same result.
-- **Component registry** — 12 built-in components across geometry, architecture, mechanical, environment, effects, charts, and scientific categories. Extend by registering a Zod schema + `create()` factory.
-- **Procedural geometry** — primitives (box, sphere, cylinder, cone, plane, torus), tube paths, terrain slices, CSG boolean operations (`three-bvh-csg`), and local GLB/glTF models.
-- **Rendering & post-processing** — PBR materials, local HDRI lighting, soft shadows, tone mapping (ACES, AgX, Neutral, Linear), exposure control, SMAA, N8AO ambient occlusion, bloom, and color grading.
-- **2D/3D overlays** — screen-space and world-projected titles, subtitles, labels, callouts, animated counters, progress bars, legends, and images.
-- **Audio & captions** — multi-track audio mixing with delay, volume, fade in/out; SRT caption generation with burn-in or soft-subtitle output.
-- **8 built-in templates** — architectural cutaway, mechanical exploded view, solar system, size comparison, product showcase, 3D data visualization, process workflow, and construction animation, each with 16:9 and 9:16 presets.
-- **Offline render pipeline** — local static server, Playwright-controlled Chromium, PNG frame capture, FFmpeg encoding with atomic output, render report JSON, and external-network blocking.
-- **Minimal preview UI** — template picker, quality preset, play/pause, frame stepping, scrubber, live JSON editing, and render statistics.
-- **CLI** — `doctor`, `templates`, `validate`, `preview`, `render`, and `batch`.
+- **Schema-validated scene format (v1.0)**: Zod validation with field-level error paths, JSON-only scenes (no arbitrary code execution), configurable video size, FPS, duration, and seed.
+- **Deterministic animation**: discrete clock (`timeSeconds = frameIndex / fps`), paused GSAP master timeline, seeded PRNG, and stateless procedural effects; seeking to any frame yields the same result.
+- **Component registry**: 12 built-in components across geometry, architecture, mechanical, environment, effects, charts, and scientific categories. Extend by registering a Zod schema + `create()` factory.
+- **Procedural geometry**: primitives (box, sphere, cylinder, cone, plane, torus), tube paths, terrain slices, CSG boolean operations (`three-bvh-csg`), and local GLB/glTF models.
+- **Rendering & post-processing**: PBR materials, local HDRI lighting, soft shadows, tone mapping (ACES, AgX, Neutral, Linear), exposure control, SMAA, N8AO ambient occlusion, bloom, and color grading.
+- **2D/3D overlays**: screen-space and world-projected titles, subtitles, labels, callouts, animated counters, progress bars, legends, and images.
+- **Audio & captions**: multi-track audio mixing with delay, volume, fade in/out; SRT caption generation with burn-in or soft-subtitle output.
+- **8 built-in templates**: architectural cutaway, mechanical exploded view, solar system, size comparison, product showcase, 3D data visualization, process workflow, and construction animation, each with 16:9 and 9:16 presets.
+- **Offline render pipeline**: local static server, Playwright-controlled Chromium, PNG frame capture, FFmpeg encoding with atomic output, render report JSON, and external-network blocking.
+- **Minimal preview UI**: template picker, quality preset, play/pause, frame stepping, scrubber, live JSON editing with Zod validation and rollback on error, and render statistics.
+- **CLI**: `doctor`, `templates`, `validate`, `preview`, `render`, and `batch`.
 
 ## Tech Stack
 
@@ -136,7 +136,7 @@ node dist/node/cli.js preview
 Renders a scene JSON offline to MP4 (H.264 + AAC) or keeps the intermediate PNG frames.
 
 ```bash
-node dist/node/cli.js render <scene.json> [-o output.mp4] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader] [--keep-frames]
+node dist/node/cli.js render <scene.json> [-o output.mp4] [--format mp4|sequence] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader] [--caption-mode burn-in|soft|none] [--keep-frames] [--width N] [--height N] [--fps N] [--duration seconds] [--seed N]
 ```
 
 - Use `--width`, `--height`, `--fps`, `--duration` (seconds) and `--seed` for a draft. Shorter durations trim segments without retiming animations. Extra time shows the background.
@@ -149,10 +149,10 @@ node dist/node/cli.js render <scene.json> [-o output.mp4] [--quality preview|sta
 
 ### `batch`
 
-Renders every `.json` scene in a directory sequentially to the output folder.
+Renders every `.json` scene in a directory sequentially to the output folder. Batch reuses one local server and one Chromium instance for all scenes, stops cleanly on `SIGINT`/`SIGTERM`, and prints how many scenes succeeded. The render-only flags (`--format`, `--width`, `--height`, `--fps`, `--duration`, `--seed`) are rejected here; use `render` for a draft override.
 
 ```bash
-node dist/node/cli.js batch <scenes-dir> [-o out-dir] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader]
+node dist/node/cli.js batch <scenes-dir> [-o out-dir] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader] [--caption-mode burn-in|soft|none] [--keep-frames]
 ```
 
 ### Command Summary
@@ -251,14 +251,14 @@ A scene is a versioned JSON document validated by Zod. See [`src/shared/schema/s
 
 ## Quality Presets
 
-| Preset | Shadow map | Antialiasing | AO | Bloom | Color grading | FFmpeg CRF / preset |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `preview` | Off (512) | None | Off | Off | Off | 26 / `veryfast` |
-| `standard` | 1024 | SMAA Low | Off | Off | On | 20 / `medium` |
-| `high` | 2048 | SMAA High | Half-res | On | On | 17 / `slow` |
-| `cinematic` | 4096 | SMAA Ultra | Full-res | On | On | 14 / `slow` |
+| Preset | Resolution scale | Shadow map | Antialiasing | AO | Bloom | Color grading | FFmpeg CRF / preset |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `preview` | 0.5 | Off (512) | None | Off | Off | Off | 26 / `veryfast` |
+| `standard` | 1.0 | 1024 | SMAA Low | Off | Off | On | 20 / `medium` |
+| `high` | 1.0 | 2048 | SMAA High | Half-res | On | On | 17 / `slow` |
+| `cinematic` | 1.25 | 4096 | SMAA Ultra | Full-res | On | On | 14 / `slow` |
 
-`clipforge render --quality` overrides the scene-level `render.quality` value.
+The resolution scale sets the internal canvas size (`renderSize` in `src/shared/presets.ts`); the browser then stretches the canvas to the scene video size before the PNG capture, so output frames always match `video.width` x `video.height`. `clipforge render --quality` overrides the scene-level `render.quality` value.
 
 ## Architecture
 
@@ -277,12 +277,12 @@ Browser Runtime (src/engine)
 Components (src/components) + Templates (src/templates)
 ```
 
-- `src/shared` — isomorphic schema, types, presets, seeded PRNG (no DOM, no Node, no Three.js)
-- `src/engine` — browser-only scene lifecycle, geometry, animation, rendering, overlays, asset loading, runtime bridge
-- `src/components` — component registry and built-in component implementations
-- `src/templates` — template registry and the 8 pure `(params) => SceneDefinition` builders
-- `src/node` — CLI commands, render pipeline, local server, Playwright controller, FFmpeg composer, GPU diagnostics
-- `src/preview` — minimal Vite preview application (mounted only outside `?mode=render`)
+- `src/shared`: isomorphic schema, types, presets, seeded PRNG (no DOM, no Node, no Three.js)
+- `src/engine`: browser-only scene lifecycle, geometry, animation, rendering, overlays, asset loading, runtime bridge
+- `src/components`: component registry and built-in component implementations
+- `src/templates`: template registry and the 8 pure `(params) => SceneDefinition` builders
+- `src/node`: CLI commands, render pipeline, local server, Playwright controller, FFmpeg composer, GPU diagnostics
+- `src/preview`: minimal Vite preview application (mounted only outside `?mode=render`)
 
 Key runtime contracts:
 
@@ -331,6 +331,8 @@ clipforge/
 ## Testing
 
 ```bash
+npm run lint              # Biome lint
+npm run format:check      # Biome format check
 npm run typecheck         # TypeScript strict type check
 npm run build             # Build browser bundle + Node CLI
 npm run test:unit         # Fast unit tests (no browser/GPU required)
@@ -346,8 +348,10 @@ Test coverage includes:
 - FFmpeg argument builder (video, multi-track audio, burn-in captions) and SRT timestamps
 - All 8 templates and their presets producing Zod-valid scenes
 - Committed examples staying in sync with template defaults
-- Asset manifest integrity
-- Vertical-slice end-to-end render to a playable MP4
+- Asset manifest integrity, including SHA-256 verification through `AssetManager.verifyAll()`
+- Quality preset resolution scaling and effect selection
+- CLI draft overrides (`--width`, `--height`, `--fps`, `--duration`, `--seed`) trimming segments without mutating the input scene
+- Vertical-slice end-to-end render to a playable MP4, plus a CLI PNG-sequence render with progress ETA output
 - Deterministic frame output across repeated renders
 - Smoke render of every template without browser errors
 
@@ -363,20 +367,20 @@ Contributions are welcome! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for developm
 
 ## Roadmap
 
-- **MVP (current)** — core engine, 8 templates, CLI, offline MP4 pipeline, preview UI, test suite.
-- **Next** — schema/runtime gaps (fragments, DoF, section planes, custom GLSL), stronger CI, docs, and component library expansion.
-- **Later** — direct frame streaming to FFmpeg, resumable jobs, Linux CI matrix, AI extension, deterministic physics, and WebGPU exploration.
+- **MVP (current)**: core engine with multi-segment scenes and fade-ins, 8 templates, CLI with draft overrides and PNG-sequence output, offline MP4 pipeline, preview UI, and test suite.
+- **Next**: fragments resolver, depth of field, preview UI file loading and template parameter forms, resumable render jobs, and component library expansion.
+- **Later**: direct frame streaming to FFmpeg, Docker and release artifacts, AI extension, deterministic physics, and WebGPU exploration.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full status, known gaps, and prioritized improvement plan.
 
 ## Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layers, module boundaries, runtime lifecycle, render pipeline, limitations
-- [`docs/SCENE_FORMAT.md`](docs/SCENE_FORMAT.md) — scene JSON v1.0 field reference and built-in components
-- [`docs/TESTING.md`](docs/TESTING.md) — test matrix, local test commands, CI, troubleshooting
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — current status, gaps, suggestions, phased plan
-- [`src/shared/schema/scene.schema.ts`](src/shared/schema/scene.schema.ts) — scene JSON schema v1.0
-- [`scenes/hello-cube.json`](scenes/hello-cube.json) — minimal example scene
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, module boundaries, runtime lifecycle, render pipeline, limitations
+- [`docs/SCENE_FORMAT.md`](docs/SCENE_FORMAT.md): scene JSON v1.0 field reference and built-in components
+- [`docs/TESTING.md`](docs/TESTING.md): test matrix, local test commands, CI, troubleshooting
+- [`docs/ROADMAP.md`](docs/ROADMAP.md): current status, gaps, suggestions, phased plan
+- [`src/shared/schema/scene.schema.ts`](src/shared/schema/scene.schema.ts): scene JSON schema v1.0
+- [`scenes/hello-cube.json`](scenes/hello-cube.json): minimal example scene
 
 ## License
 

@@ -86,16 +86,15 @@ src/
 1. `loadScene(rawScene, { quality })`
    - Dispose scene cũ nếu có.
    - Validate lại bằng `parseSceneDefinition`.
-   - Tính `totalFrames = max(1, round(durationSeconds * fps))`.
-   - Dùng segment đầu tiên `scenes[0]`: dựng camera, ánh sáng, nạp HDRI (nếu có).
-   - Tạo material từ `materials[]`, khởi tạo `RenderingEngine`.
-   - Tạo entity từ component registry hoặc geometry primitive; validate `props` bằng schema của component.
-   - Tạo effect từ registry.
-   - Build timeline animation, nạp overlay.
-   - Chờ `document.fonts.ready`, compile shader, render warm-up frame 0.
+   - Tính `totalFrames = max(1, round(video.durationSeconds * video.fps))`.
+   - Gọi `renderFrame(0)` để kích hoạt segment đầu tiên và compile shader.
+   - Kích hoạt segment (`activate`) gồm: dựng camera, ánh sáng, nạp HDRI (nếu có), tạo material từ `materials[]`, khởi tạo `RenderingEngine`, tạo entity từ component registry hoặc geometry primitive (validate `props` bằng schema của component), tạo effect từ registry, build timeline animation, nạp overlay, chờ `document.fonts.ready`, compile shader.
 2. `renderFrame(frameIndex)`
-   - Tính `FrameContext`: `timeSeconds = frameIndex / fps`, `progress = frameIndex / (totalFrames - 1)`, `seed`, kích thước.
-   - Seek GSAP timeline, gọi `update(frame)` cho từng component, cập nhật overlay, render bằng composer hoặc renderer trực tiếp.
+   - Kẹp `frameIndex` trong khoảng `[0, totalFrames - 1]`, tính thời gian toàn cục `time = clamped / fps`.
+   - Tìm segment thỏa `startTime <= time < startTime + duration`. Nếu thời điểm nằm ngoài mọi segment, engine dispose segment đang hoạt động, xoá nền bằng màu `render.background`, gỡ biến CSS `--fade` và trả thống kê bằng 0. Nếu segment khác segment đang hoạt động, engine kích hoạt segment mới.
+   - Tính `FrameContext` theo từng segment: `timeSeconds = time - segment.startTime`, `frame` và `totalFrames` của segment, `progress` của segment, `seed`, kích thước video.
+   - Fade-in: nếu segment có `transitionIn.type === "fade"`, engine đặt biến CSS `--fade` trên phần tử cha của canvas. Lớp phủ đen `#clipforge-stage::after` trong `src/preview/styles.css` dùng biến này, với độ mờ `max(0, 1 - timeSeconds / fade.duration)`.
+   - Seek GSAP timeline tới `timeSeconds`, gọi `update(frame)` cho từng component, cập nhật overlay, render bằng composer hoặc renderer trực tiếp.
    - Trả `EngineStats`: draw calls, triangles, geometries, textures, thời gian render.
 3. `disposeScene()` / `dispose()`
    - Gọi `dispose` của component, xoá overlay, kill timeline, dispose composer, xoá cache asset, giải phóng toàn bộ resource đã đăng ký với `ResourceTracker`.
@@ -104,7 +103,7 @@ src/
 
 ## 5. Deterministic animation
 
-- Thời gian rời rạc: `t = frameIndex / fps`, không dùng `Date.now()`, `performance.now()` hay delta realtime cho animation.
+- Thời gian rời rạc: `t = frameIndex / fps`, không dùng `Date.now()`, `performance.now()` hay delta realtime cho animation. Thời gian đưa vào animation và overlay là thời gian tính từ đầu segment hiện tại (`t - segment.startTime`), nên keyframe có nghĩa trong phạm vi segment.
 - GSAP master timeline ở trạng thái `paused`; mỗi lần render gọi `timeline.totalTime(t, false)`.
 - Mọi yếu tố ngẫu nhiên dùng `createPrng(seed, salt)`; không dùng `Math.random()` trong `src/engine`, `src/components`, `src/templates` (có unit test kiểm tra).
 - Effect procedural như mưa, hạt dòng chảy tính vị trí theo hàm đóng của `timeSeconds`, không tích phân trạng thái giữa các frame.
@@ -151,7 +150,7 @@ interface ComponentDefinition<TConfig extends z.ZodTypeAny> {
 
 `RenderingEngine` dùng `THREE.WebGLRenderer` (`antialias`, `powerPreference: "high-performance"`, `preserveDrawingBuffer`), color space sRGB, `PCFSoftShadowMap`, hỗ trợ clipping plane và tone mapping ACES/AgX/Neutral/Linear.
 
-Post-processing dùng `pmndrs/postprocessing` khi quality khác `preview`:
+Post-processing dùng package `postprocessing` khi quality khác `preview` và ít nhất một hiệu ứng được bật:
 
 - `RenderPass`
 - `N8AOPostPass` (khi AO bật; tự fallback nếu GPU/context từ chối)
@@ -165,7 +164,9 @@ Post-processing dùng `pmndrs/postprocessing` khi quality khác `preview`:
 | `high` | 2048 | SMAA high | half-res | On | On | 17 / `slow` |
 | `cinematic` | 4096 | SMAA ultra | full-res | On | On | 14 / `slow` |
 
-**Chưa áp dụng trong v0.1:** `resolutionScale` của preset (luôn render đúng `video.width x video.height`, pixel ratio 1), DoF (`postprocessing.dof` và cờ `dof`), nhiều scene segment (`scenes[1..]`, `transitionIn`), `fragments`.
+**Đã áp dụng:** `resolutionScale` qua `renderSize()` trong `src/shared/presets.ts` (preview 0.5, standard và high 1.0, cinematic 1.25). Canvas nội bộ dùng kích thước đã nhân hệ số, trình duyệt co giãn canvas về `video.width x video.height` trước khi chụp PNG. Nhiều scene segment chạy theo `startTime` và `duration`, fade-in dùng biến CSS `--fade`.
+
+**Chưa áp dụng trong v0.1:** DoF (`postprocessing.dof`), `fragments`, clipping plane động từ cấu hình scene, custom GLSL shader, texture map trong material.
 
 ## 8. Overlay engine
 
@@ -189,21 +190,24 @@ Post-processing dùng `pmndrs/postprocessing` khi quality khác `preview`:
 7. Gọi `window.__CLIPFORGE__.loadScene(scene, { quality })`.
 8. Với từng frame: kiểm tra `signal.aborted`, gọi `renderFrame(i)`, chụp `frame_%06d.png`, báo tiến độ.
 9. Gom lỗi `pageerror`/`console.error` và fail job nếu có.
-10. `FfmpegComposer` tạo SRT (nếu có captions), chạy FFmpeg đọc chuỗi PNG, trộn audio (delay, volume, fade in/out, `amix`), encode `libx264` + `yuv420p` + AAC, ghi file tạm rồi rename atomic.
-11. Ghi `<output>.report.json`, đóng browser/server, dọn thư mục tạm (trừ khi `--keep-frames`).
+10. `FfmpegComposer` tạo SRT (nếu có captions và `captionMode` không phải `none`), chạy FFmpeg đọc chuỗi PNG, trộn audio (delay theo `startTime`, volume, fade in/out, `amix`), encode `libx264` + `yuv420p` + AAC, ghi file tạm `<output>.tmp.mp4` rồi rename về đích. Chế độ `burn-in` cháy phụ đề vào hình, `soft` mux phụ đề dạng `mov_text`, `none` bỏ phụ đề.
+11. Với `--format sequence`, pipeline không gọi FFmpeg. Pipeline tạo thư mục đầu ra mới rồi chép từng PNG bằng `COPYFILE_EXCL`; chế độ này không có audio và phụ đề.
+12. Ghi `<output>.report.json`, đóng browser/server (trừ khi dùng chung session của batch), dọn thư mục tạm (trừ khi `--keep-frames` và chưa bị huỷ).
 
 ### Xử lý lỗi & huỷ
 
-- `clipforge render` bắt `SIGINT`, gọi `AbortController.abort()`; vòng lặp frame dừng và cleanup trong `finally`.
-- FFmpeg bị kill (`SIGTERM`) khi signal abort.
+- `clipforge render` và `batch` dùng `withCancellation` trong `src/node/commands/render.ts`: bắt cả `SIGINT` và `SIGTERM`, gọi `AbortController.abort()`; vòng lặp frame dừng và cleanup trong `finally`.
+- FFmpeg bị kill (`SIGTERM`) khi signal abort, file `.tmp.mp4` bị xoá.
 - Browser luôn được đóng trong `finally`; server cũng vậy.
+- Lệnh `render` in tiến độ mỗi 10 frame trong lúc chụp PNG, kèm phần trăm và ETA bằng giây. Lệnh `batch` tái sử dụng một server và một Chromium cho mọi scene bằng `session`, tạo context mới cho từng video, và in tổng số scene thành công ở cuối.
 
 ## 10. CLI & preview
 
-- `src/node/cli.ts` dùng `node:util` `parseArgs`, điều phối 6 lệnh: `doctor`, `templates`, `validate`, `preview`, `render`, `batch`.
+- `src/node/cli.ts` dùng `node:util` `parseArgs`, điều phối 6 lệnh: `doctor`, `templates`, `validate`, `preview`, `render`, `batch`. `--version`/`-v` đọc version từ `package.json`, `--help`/`-h` in hướng dẫn dùng.
 - `doctor` kiểm tra Node, FFmpeg (`libx264`, `aac`), Chromium WebGL2 và in vendor/renderer/backend; cảnh báo SwiftShader hoặc iGPU Intel trên Windows.
+- `render` nhận `--format mp4|sequence`, `--caption-mode burn-in|soft|none`, `--keep-frames` và ghi đè nháp `--width/--height/--fps/--duration/--seed`. Hàm `applyOverrides` rút ngắn segment theo thời lượng mới mà không đổi scene gốc. `batch` dùng chung các cờ quality/gpu/caption/keep-frames, từ chối các cờ riêng của `render`, và tái sử dụng một Chromium trong suốt phiên.
 - `preview` spawn `vite` (dev server) để mở Preview UI: chọn template, quality, play/pause, bước frame, scrubber, sửa JSON và xem stats.
-- Preview UI hiện chưa validate Zod khi Apply JSON và chưa nạp file từ đĩa (chỉ `JSON.parse`).
+- Preview UI có validate Zod khi Apply JSON: `SceneEngine.loadScene()` gọi `parseSceneDefinition()`, lỗi hiện bằng `formatZodError()`, scene cũ được nạp lại khi lỗi không phải `SyntaxError`, và các nút điều khiển bị tắt trong lúc nạp. Preview UI chưa nạp file JSON từ đĩa/URL, chưa có form tham số template, chưa có camera inspect và chưa có nút render MP4.
 
 ## 11. Asset & offline integrity
 
@@ -211,14 +215,15 @@ Post-processing dùng `pmndrs/postprocessing` khi quality khác `preview`:
 - Đường dẫn asset được resolve trong `assets/`; chặn path traversal ra ngoài.
 - `AssetLoader` cache GLB/texture/HDRI theo đường dẫn trong một phiên scene; dispose khi đổi scene.
 - Render offline chặn network ngoài; phù hợp với yêu cầu không phụ thuộc dịch vụ ngoài.
-- `AssetManager` hiện chưa xác minh `sha256`.
+- `AssetManager.verifyAll()` tính SHA-256 bằng cách đọc stream từng file, rồi báo danh sách file thiếu (`missing`) và file lệch hash (`mismatches`). Hàm này có test trong `tests/unit/assets.test.ts` và được dùng để kiểm tra manifest thật trong `tests/unit/templates.test.ts`. Pipeline render hiện chỉ gọi `loadManifest()` khi scene có audio track, chưa tự gọi `verifyAll()` trước khi render.
 
 ## 12. Giới hạn đã biết của v0.1
 
-- Chỉ render `scenes[0]`; `startTime`, `duration`, `transitionIn` của segment chưa có tác dụng.
-- `fragments` được parse nhưng chưa resolve.
-- Chưa cài đặt DoF, chưa áp dụng `resolutionScale`, clipping plane động, custom GLSL shader, texture map.
-- Preview UI còn tối giản; chưa có resume job/checkpoint, batch chưa tái sử dụng browser.
+- `fragments` được parse nhưng chưa resolve. `postprocessing.dof` được parse nhưng renderer chưa áp dụng.
+- Preview UI còn tối giản: chưa nạp JSON từ đĩa/URL, chưa có form tham số template, chưa có camera inspect, chưa có nút render MP4 trong UI.
+- Chưa có resume job/checkpoint, nên `skippedResumedFrames` trong báo cáo luôn bằng 0. Chưa có streaming frame thẳng vào FFmpeg, video vẫn qua chuỗi PNG trung gian.
+- Batch vẫn chạy tuần tự từng scene, dù dùng chung một Chromium và server. Batch chưa ghi file báo cáo tổng hợp, chỉ in số scene thành công và mỗi scene có file `<output>.report.json` riêng.
+- Chưa cài đặt clipping plane động từ cấu hình scene, custom GLSL shader, texture map trong material.
 - Chưa đóng gói font cục bộ cho overlay/caption.
 
 ## 13. Third-party license notes
