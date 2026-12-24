@@ -14,7 +14,11 @@ export class ResourceTracker {
 
   trackObject(object: THREE.Object3D): void {
     object.traverse((node) => {
-      if (node instanceof THREE.Mesh || node instanceof THREE.Line || node instanceof THREE.Points) {
+      if (
+        node instanceof THREE.Mesh ||
+        node instanceof THREE.Line ||
+        node instanceof THREE.Points
+      ) {
         if (node.geometry) {
           this.disposables.add(node.geometry);
         }

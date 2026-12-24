@@ -9,23 +9,35 @@ it("distinguishes modified assets from missing files", async () => {
   try {
     const file = path.join(root, "sample");
     const asset = {
-      id: "logo", type: "image", path: "sample", license: "MIT", author: "test",
+      id: "logo",
+      type: "image",
+      path: "sample",
+      license: "MIT",
+      author: "test",
       sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     };
-    await fs.writeFile(path.join(root, "manifest.json"), JSON.stringify({
-      schemaVersion: "1.0", assets: [asset],
-    }));
+    await fs.writeFile(
+      path.join(root, "manifest.json"),
+      JSON.stringify({
+        schemaVersion: "1.0",
+        assets: [asset],
+      }),
+    );
     const manager = new AssetManager(root);
     await manager.loadManifest();
     await fs.writeFile(file, "abc");
     expect((await manager.verifyAll()).ok).toBe(true);
     await fs.writeFile(file, "abd");
     expect(await manager.verifyAll()).toEqual({
-      ok: false, missing: [], mismatches: ["logo (sample)"],
+      ok: false,
+      missing: [],
+      mismatches: ["logo (sample)"],
     });
     await fs.unlink(file);
     expect(await manager.verifyAll()).toEqual({
-      ok: false, missing: ["logo (sample)"], mismatches: [],
+      ok: false,
+      missing: ["logo (sample)"],
+      mismatches: [],
     });
   } finally {
     await fs.rm(root, { recursive: true });

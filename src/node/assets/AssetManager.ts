@@ -12,7 +12,10 @@ export const AssetEntrySchema = z.object({
   author: z.string().min(1),
   sourceUrl: z.string().url().optional(),
   attribution: z.string().optional(),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+  sha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i)
+    .optional(),
 });
 
 export const AssetManifestSchema = z.object({

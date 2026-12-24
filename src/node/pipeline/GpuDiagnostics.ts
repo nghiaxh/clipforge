@@ -24,21 +24,11 @@ export function getChromiumLaunchArgs(backend: GpuBackendOption = "auto"): strin
   const base = ["--headless=new", "--disable-dev-shm-usage"];
 
   if (backend === "swiftshader") {
-    return [
-      ...base,
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-    ];
+    return [...base, "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   }
 
   if (backend === "d3d11" || (backend === "auto" && process.platform === "win32")) {
-    return [
-      ...base,
-      "--ignore-gpu-blocklist",
-      "--use-gl=angle",
-      "--use-angle=d3d11",
-    ];
+    return [...base, "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=d3d11"];
   }
 
   if (backend === "egl") {

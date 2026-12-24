@@ -51,9 +51,7 @@ describe("FfmpegComposer", () => {
   });
 
   it("formats SRT timestamps accurately", () => {
-    const srt = buildSrtContent([
-      { startTime: 0.5, endTime: 3.25, text: "Hello ClipForge" },
-    ]);
+    const srt = buildSrtContent([{ startTime: 0.5, endTime: 3.25, text: "Hello ClipForge" }]);
     expect(srt).toContain("00:00:00,500 --> 00:00:03,250");
     expect(srt).toContain("Hello ClipForge");
   });

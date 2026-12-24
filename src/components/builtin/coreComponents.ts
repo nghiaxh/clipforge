@@ -85,13 +85,21 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
     create: (cfg, ctx) => {
       const group = new THREE.Group();
       const outer = new THREE.BoxGeometry(cfg.width, cfg.wallHeight, cfg.depth);
-      const inner = new THREE.BoxGeometry(cfg.width - 0.35, cfg.wallHeight - 0.25, cfg.depth - 0.35);
+      const inner = new THREE.BoxGeometry(
+        cfg.width - 0.35,
+        cfg.wallHeight - 0.25,
+        cfg.depth - 0.35,
+      );
       const hollow = geometryEngine.booleanOp(outer, inner, "subtract", [0, 0.1, 0]);
       outer.dispose();
       inner.dispose();
 
       // Cut front-right corner for cutaway view
-      const cutter = new THREE.BoxGeometry(cfg.width * 0.65, cfg.wallHeight + 0.4, cfg.depth * 0.65);
+      const cutter = new THREE.BoxGeometry(
+        cfg.width * 0.65,
+        cfg.wallHeight + 0.4,
+        cfg.depth * 0.65,
+      );
       const cutawayGeo = geometryEngine.booleanOp(hollow, cutter, "subtract", [
         cfg.width * 0.28,
         0.1,
@@ -172,7 +180,12 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
       colorGrid: z.string().default("#334155"),
     }),
     create: (cfg, ctx) => {
-      const grid = new THREE.GridHelper(cfg.size, cfg.divisions, cfg.colorCenterLine, cfg.colorGrid);
+      const grid = new THREE.GridHelper(
+        cfg.size,
+        cfg.divisions,
+        cfg.colorCenterLine,
+        cfg.colorGrid,
+      );
       grid.position.y = 0.005;
       ctx.trackObject(grid);
       return { object3D: grid };
@@ -314,9 +327,21 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
     }),
     create: (cfg, ctx) => {
       const root = new THREE.Group();
-      const steel = new THREE.MeshStandardMaterial({ color: "#94a3b8", metalness: 0.85, roughness: 0.25 });
-      const darkSteel = new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.8, roughness: 0.35 });
-      const accent = new THREE.MeshStandardMaterial({ color: cfg.accentColor, metalness: 0.65, roughness: 0.3 });
+      const steel = new THREE.MeshStandardMaterial({
+        color: "#94a3b8",
+        metalness: 0.85,
+        roughness: 0.25,
+      });
+      const darkSteel = new THREE.MeshStandardMaterial({
+        color: "#334155",
+        metalness: 0.8,
+        roughness: 0.35,
+      });
+      const accent = new THREE.MeshStandardMaterial({
+        color: cfg.accentColor,
+        metalness: 0.65,
+        roughness: 0.3,
+      });
 
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.8, 24), steel);
       shaft.rotation.z = Math.PI / 2;
@@ -326,11 +351,17 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
       gear.rotation.z = Math.PI / 2;
       gear.castShadow = true;
 
-      const housingLeft = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 28), darkSteel);
+      const housingLeft = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.45, 28),
+        darkSteel,
+      );
       housingLeft.rotation.z = Math.PI / 2;
       housingLeft.castShadow = true;
 
-      const housingRight = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 28), darkSteel);
+      const housingRight = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.45, 28),
+        darkSteel,
+      );
       housingRight.rotation.z = Math.PI / 2;
       housingRight.castShadow = true;
 
@@ -341,9 +372,7 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
         object3D: root,
         update: (frame) => {
           const p = frame.progress;
-          const factor = cfg.showReassembly
-            ? Math.sin(p * Math.PI)
-            : Math.min(1, p * 1.4);
+          const factor = cfg.showReassembly ? Math.sin(p * Math.PI) : Math.min(1, p * 1.4);
           const d = factor * cfg.explodeDistance;
           housingLeft.position.x = -0.55 - d;
           housingRight.position.x = 0.55 + d;
@@ -404,8 +433,11 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
         object3D: group,
         update: (frame) => {
           for (const b of bars) {
-            const localT = Math.max(0, Math.min(1, (frame.timeSeconds - b.index * cfg.staggerSeconds) / 0.9));
-            const eased = 1 - Math.pow(1 - localT, 3);
+            const localT = Math.max(
+              0,
+              Math.min(1, (frame.timeSeconds - b.index * cfg.staggerSeconds) / 0.9),
+            );
+            const eased = 1 - (1 - localT) ** 3;
             b.mesh.scale.y = Math.max(0.02, b.targetH * eased);
           }
         },
@@ -449,7 +481,8 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
       );
       root.add(sun);
 
-      const bodies: Array<{ mesh: THREE.Mesh; orbitRadius: number; speed: number; phase: number }> = [];
+      const bodies: Array<{ mesh: THREE.Mesh; orbitRadius: number; speed: number; phase: number }> =
+        [];
       const rng = ctx.createRng("solar-system");
 
       for (const p of cfg.planets) {
@@ -533,7 +566,10 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
         const cz = cfg.depth / 2 - 0.2;
         for (const sx of [-cx, cx]) {
           for (const sz of [-cz, cz]) {
-            const col = new THREE.Mesh(new THREE.BoxGeometry(0.24, cfg.floorHeight, 0.24), concrete);
+            const col = new THREE.Mesh(
+              new THREE.BoxGeometry(0.24, cfg.floorHeight, 0.24),
+              concrete,
+            );
             col.position.set(sx, yBase + cfg.floorHeight / 2, sz);
             col.castShadow = true;
             colGroup.add(col);
@@ -564,9 +600,12 @@ export function registerBuiltinComponents(registry: ComponentRegistry): void {
         object3D: root,
         update: (frame) => {
           for (const s of stages) {
-            const local = Math.max(0, Math.min(1, (frame.progress - s.start) / Math.max(0.01, s.end - s.start)));
+            const local = Math.max(
+              0,
+              Math.min(1, (frame.progress - s.start) / Math.max(0.01, s.end - s.start)),
+            );
             s.obj.visible = local > 0.001;
-            const eased = 1 - Math.pow(1 - local, 3);
+            const eased = 1 - (1 - local) ** 3;
             s.obj.scale.set(1, Math.max(0.01, eased), 1);
           }
         },

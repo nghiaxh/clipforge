@@ -17,7 +17,8 @@ export const productShowcaseTemplate: TemplateDefinition<typeof ParamsSchema> = 
   id: "product-showcase",
   name: "Product Showcase (GLB)",
   category: "product-visualization",
-  description: "Imported local GLB product on a turntable with HDRI lighting, material override, and feature callouts",
+  description:
+    "Imported local GLB product on a turntable with HDRI lighting, material override, and feature callouts",
   paramsSchema: ParamsSchema,
   defaultParams: ParamsSchema.parse({}),
   presets: {
@@ -43,9 +44,7 @@ export const productShowcaseTemplate: TemplateDefinition<typeof ParamsSchema> = 
         { id: "hdri.studio", type: "hdri", ref: "hdri/studio-soft.hdr" },
         { id: "model.product", type: "glb", ref: p.modelPath },
       ],
-      materials: [
-        { id: "mat.pedestal", preset: "matte", color: "#1e293b", roughness: 0.7 },
-      ],
+      materials: [{ id: "mat.pedestal", preset: "matte", color: "#1e293b", roughness: 0.7 }],
       scenes: [
         {
           id: "main",
@@ -53,13 +52,34 @@ export const productShowcaseTemplate: TemplateDefinition<typeof ParamsSchema> = 
           duration: p.durationSeconds,
           camera: { type: "perspective", fov: 36, position: [3.2, 2.2, 4.2], target: [0, 1.0, 0] },
           lights: [
-            { id: "key", type: "directional", color: "#ffffff", intensity: 2.2, position: [5, 8, 5], castShadow: true },
-            { id: "rim", type: "point", color: p.accentColor, intensity: 16, distance: 12, position: [-3, 3, -3], castShadow: false },
+            {
+              id: "key",
+              type: "directional",
+              color: "#ffffff",
+              intensity: 2.2,
+              position: [5, 8, 5],
+              castShadow: true,
+            },
+            {
+              id: "rim",
+              type: "point",
+              color: p.accentColor,
+              intensity: 16,
+              distance: 12,
+              position: [-3, 3, -3],
+              castShadow: false,
+            },
           ],
           entities: [
             {
               id: "pedestal",
-              geometry: { type: "cylinder", radiusTop: 1.8, radiusBottom: 2.0, height: 0.24, radialSegments: 48 },
+              geometry: {
+                type: "cylinder",
+                radiusTop: 1.8,
+                radiusBottom: 2.0,
+                height: 0.24,
+                radialSegments: 48,
+              },
               materialId: "mat.pedestal",
               castShadow: false,
               receiveShadow: true,
@@ -89,8 +109,23 @@ export const productShowcaseTemplate: TemplateDefinition<typeof ParamsSchema> = 
             },
           ],
           overlays: [
-            { id: "title", space: "screen", type: "title", startTime: 0, position: { x: "50%", y: "10%" }, props: { text: p.productTitle } },
-            { id: "callout-1", space: "world", type: "callout", startTime: 0.6, endTime: 4.5, worldPosition: [0, 2.05, 0], props: { text: "Anodized Aluminum Chassis" } },
+            {
+              id: "title",
+              space: "screen",
+              type: "title",
+              startTime: 0,
+              position: { x: "50%", y: "10%" },
+              props: { text: p.productTitle },
+            },
+            {
+              id: "callout-1",
+              space: "world",
+              type: "callout",
+              startTime: 0.6,
+              endTime: 4.5,
+              worldPosition: [0, 2.05, 0],
+              props: { text: "Anodized Aluminum Chassis" },
+            },
           ],
         },
       ],

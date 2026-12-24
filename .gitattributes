@@ -1,3 +1,8 @@
+*.ts text eol=lf
+*.css text eol=lf
+/package.json text eol=lf
+/biome.json text eol=lf
+/tsconfig*.json text eol=lf
 *.glb binary
 *.hdr binary
 *.wav binary

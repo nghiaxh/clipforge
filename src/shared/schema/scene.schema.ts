@@ -8,12 +8,7 @@ export const TransformSchema = z.object({
   scale: Vec3Schema.default([1, 1, 1]),
 });
 
-export const QualityPresetSchema = z.enum([
-  "preview",
-  "standard",
-  "high",
-  "cinematic",
-]);
+export const QualityPresetSchema = z.enum(["preview", "standard", "high", "cinematic"]);
 
 export const ToneMappingSchema = z.enum(["aces", "agx", "neutral", "linear"]);
 
@@ -60,15 +55,7 @@ export const GeometrySchema = z.discriminatedUnion("type", [
 export const MaterialDefinitionSchema = z.object({
   id: z.string().min(1),
   preset: z
-    .enum([
-      "standard",
-      "matte",
-      "metal",
-      "glass",
-      "concrete",
-      "water",
-      "emissive",
-    ])
+    .enum(["standard", "matte", "metal", "glass", "concrete", "water", "emissive"])
     .default("standard"),
   color: z.string().default("#cbd5e1"),
   roughness: z.number().min(0).max(1).optional(),
@@ -168,16 +155,7 @@ export const AnimationTrackSchema = z.object({
 export const OverlaySchema = z.object({
   id: z.string().min(1),
   space: z.enum(["screen", "world"]).default("screen"),
-  type: z.enum([
-    "title",
-    "subtitle",
-    "label",
-    "callout",
-    "counter",
-    "progress",
-    "legend",
-    "image",
-  ]),
+  type: z.enum(["title", "subtitle", "label", "callout", "counter", "progress", "legend", "image"]),
   startTime: z.number().min(0).default(0),
   endTime: z.number().positive().optional(),
   position: z
@@ -245,144 +223,154 @@ export const AssetReferenceSchema = z.object({
   ref: z.string().min(1),
 });
 
-export const SceneDefinitionSchema = z.object({
-  schemaVersion: z.literal("1.0"),
-  metadata: z.object({
-    title: z.string().min(1),
-    description: z.string().optional(),
-    category: z.string().optional(),
-  }),
-  video: z.object({
-    width: z.number().int().min(64).max(7680).default(1920),
-    height: z.number().int().min(64).max(4320).default(1080),
-    fps: z.number().int().min(1).max(120).default(30),
-    durationSeconds: z.number().positive().max(3600),
-  }),
-  seed: z.number().int().default(42),
-  render: z
-    .object({
-      quality: QualityPresetSchema.default("standard"),
-      background: z.string().default("#0f172a"),
-      hdriAssetId: z.string().optional(),
-      toneMapping: ToneMappingSchema.default("aces"),
-      exposure: z.number().min(0.1).max(5).default(1.0),
-      shadows: z.boolean().default(true),
-      postprocessing: z
-        .object({
-          ao: z.boolean().optional(),
-          bloom: z
-            .object({
-              enabled: z.boolean().default(false),
-              intensity: z.number().min(0).max(5).default(0.4),
-              threshold: z.number().min(0).max(5).default(0.9),
-            })
-            .optional(),
-          dof: z
-            .object({
-              enabled: z.boolean().default(false),
-              focusDistance: z.number().positive().default(10),
-              aperture: z.number().positive().default(0.02),
-            })
-            .optional()
-            .describe("Reserved: parsed by the schema but not applied by the v0.1 renderer."),
-          colorGrading: z
-            .object({
-              contrast: z.number().min(-1).max(1).default(0),
-              saturation: z.number().min(-1).max(1).default(0),
-            })
-            .optional(),
-        })
-        .optional(),
-    })
-    .default({
-      quality: "standard",
-      background: "#0f172a",
-      toneMapping: "aces",
-      exposure: 1.0,
-      shadows: true,
+export const SceneDefinitionSchema = z
+  .object({
+    schemaVersion: z.literal("1.0"),
+    metadata: z.object({
+      title: z.string().min(1),
+      description: z.string().optional(),
+      category: z.string().optional(),
     }),
-  assets: z.array(AssetReferenceSchema).default([]),
-  materials: z.array(MaterialDefinitionSchema).default([]),
-  /** Reserved fragment IDs; fragment resolution is not yet implemented in v0.1. */
-  fragments: z.array(z.string()).default([]),
-  scenes: z.array(SceneSegmentSchema).min(1),
-  audio: z
-    .object({
-      tracks: z.array(AudioTrackSchema).default([]),
-    })
-    .optional(),
-  captions: z.array(CaptionSchema).default([]),
-}).superRefine((scene, ctx) => {
-  type Path = (string | number)[];
-  function fail(path: Path, message: string) {
-    ctx.addIssue({ code: "custom", path, message });
-  }
-  function ids(items: { id: string }[], path: Path, seen = new Set<string>()) {
-    items.forEach(({ id }, i) => {
-      if (seen.has(id)) fail([...path, i, "id"], "Duplicate id: " + id);
-      seen.add(id);
-    });
-    return seen;
-  }
-  function intervals(items: { startTime: number; endTime?: number }[], path: Path) {
-    items.forEach(({ startTime, endTime }, i) => {
-      if (endTime !== undefined && endTime <= startTime) {
-        fail([...path, i, "endTime"], "Must be later than startTime");
-      }
-    });
-  }
-
-  ids(scene.assets, ["assets"]);
-  const materials = ids(scene.materials, ["materials"]);
-  const assets = new Map(scene.assets.map((asset) => [asset.id, asset.type]));
-  const hdri = scene.render.hdriAssetId;
-  if (hdri !== undefined && assets.get(hdri) !== "hdri") {
-    fail(["render", "hdriAssetId"], "Unknown HDRI: " + hdri);
-  }
-  scene.audio?.tracks.forEach(({ assetId }, i) => {
-    if (assets.get(assetId) !== "audio") fail(["audio", "tracks", i, "assetId"], "Unknown audio: " + assetId);
-  });
-  intervals(scene.captions, ["captions"]);
-  const timeline = scene.scenes.map((segment, index) => ({ ...segment, index }))
-    .sort((a, b) => a.startTime - b.startTime);
-  let end = 0;
-  for (const { startTime, duration, transitionIn, index } of timeline) {
-    if (startTime < end - 1e-9) fail(["scenes", index, "startTime"], "Segments overlap");
-    end = startTime + duration;
-    if (end > scene.video.durationSeconds + 1e-9) {
-      fail(["scenes", index, "duration"], "Segment exceeds video duration");
+    video: z.object({
+      width: z.number().int().min(64).max(7680).default(1920),
+      height: z.number().int().min(64).max(4320).default(1080),
+      fps: z.number().int().min(1).max(120).default(30),
+      durationSeconds: z.number().positive().max(3600),
+    }),
+    seed: z.number().int().default(42),
+    render: z
+      .object({
+        quality: QualityPresetSchema.default("standard"),
+        background: z.string().default("#0f172a"),
+        hdriAssetId: z.string().optional(),
+        toneMapping: ToneMappingSchema.default("aces"),
+        exposure: z.number().min(0.1).max(5).default(1.0),
+        shadows: z.boolean().default(true),
+        postprocessing: z
+          .object({
+            ao: z.boolean().optional(),
+            bloom: z
+              .object({
+                enabled: z.boolean().default(false),
+                intensity: z.number().min(0).max(5).default(0.4),
+                threshold: z.number().min(0).max(5).default(0.9),
+              })
+              .optional(),
+            dof: z
+              .object({
+                enabled: z.boolean().default(false),
+                focusDistance: z.number().positive().default(10),
+                aperture: z.number().positive().default(0.02),
+              })
+              .optional()
+              .describe("Reserved: parsed by the schema but not applied by the v0.1 renderer."),
+            colorGrading: z
+              .object({
+                contrast: z.number().min(-1).max(1).default(0),
+                saturation: z.number().min(-1).max(1).default(0),
+              })
+              .optional(),
+          })
+          .optional(),
+      })
+      .default({
+        quality: "standard",
+        background: "#0f172a",
+        toneMapping: "aces",
+        exposure: 1.0,
+        shadows: true,
+      }),
+    assets: z.array(AssetReferenceSchema).default([]),
+    materials: z.array(MaterialDefinitionSchema).default([]),
+    /** Reserved fragment IDs; fragment resolution is not yet implemented in v0.1. */
+    fragments: z.array(z.string()).default([]),
+    scenes: z.array(SceneSegmentSchema).min(1),
+    audio: z
+      .object({
+        tracks: z.array(AudioTrackSchema).default([]),
+      })
+      .optional(),
+    captions: z.array(CaptionSchema).default([]),
+  })
+  .superRefine((scene, ctx) => {
+    type Path = (string | number)[];
+    function fail(path: Path, message: string) {
+      ctx.addIssue({ code: "custom", path, message });
     }
-    if (transitionIn?.type === "fade" && transitionIn.duration > duration) {
-      fail(["scenes", index, "transitionIn", "duration"], "Fade exceeds segment duration");
+    function ids(items: { id: string }[], path: Path, seen = new Set<string>()) {
+      items.forEach(({ id }, i) => {
+        if (seen.has(id)) fail([...path, i, "id"], "Duplicate id: " + id);
+        seen.add(id);
+      });
+      return seen;
     }
-  }
-  scene.scenes.forEach((segment, i) => {
-    const path = ["scenes", i];
-    ids(segment.lights, [...path, "lights"]);
-    ids(segment.overlays, [...path, "overlays"]);
-    intervals(segment.overlays, [...path, "overlays"]);
-    const targets = ids(segment.entities, [...path, "entities"]);
-    ids(segment.effects, [...path, "effects"], targets);
-    segment.entities.forEach(({ materialId }, j) => {
-      if (materialId && !materials.has(materialId)) {
-        fail([...path, "entities", j, "materialId"], "Unknown material: " + materialId);
-      }
-    });
-    segment.animations.forEach(({ target, property, keyframes }, j) => {
-      const track = [...path, "animations", j];
-      if (property.startsWith("camera.") ? target !== "camera" : !targets.has(target)) {
-        fail([...track, "target"], "Invalid target for " + property + ": " + target);
-      }
-      const vector = ["position", "rotation", "scale", "camera.position", "camera.target"].includes(property);
-      const expected = vector ? "vec3" : property === "visible" ? "boolean" : "number";
-      keyframes.forEach(({ value }, k) => {
-        if (vector ? !Array.isArray(value) : typeof value !== expected) {
-          fail([...track, "keyframes", k, "value"], "Expected " + expected + " for " + property);
+    function intervals(items: { startTime: number; endTime?: number }[], path: Path) {
+      items.forEach(({ startTime, endTime }, i) => {
+        if (endTime !== undefined && endTime <= startTime) {
+          fail([...path, i, "endTime"], "Must be later than startTime");
         }
+      });
+    }
+
+    ids(scene.assets, ["assets"]);
+    const materials = ids(scene.materials, ["materials"]);
+    const assets = new Map(scene.assets.map((asset) => [asset.id, asset.type]));
+    const hdri = scene.render.hdriAssetId;
+    if (hdri !== undefined && assets.get(hdri) !== "hdri") {
+      fail(["render", "hdriAssetId"], "Unknown HDRI: " + hdri);
+    }
+    scene.audio?.tracks.forEach(({ assetId }, i) => {
+      if (assets.get(assetId) !== "audio")
+        fail(["audio", "tracks", i, "assetId"], "Unknown audio: " + assetId);
+    });
+    intervals(scene.captions, ["captions"]);
+    const timeline = scene.scenes
+      .map((segment, index) => ({ ...segment, index }))
+      .sort((a, b) => a.startTime - b.startTime);
+    let end = 0;
+    for (const { startTime, duration, transitionIn, index } of timeline) {
+      if (startTime < end - 1e-9) fail(["scenes", index, "startTime"], "Segments overlap");
+      end = startTime + duration;
+      if (end > scene.video.durationSeconds + 1e-9) {
+        fail(["scenes", index, "duration"], "Segment exceeds video duration");
+      }
+      if (transitionIn?.type === "fade" && transitionIn.duration > duration) {
+        fail(["scenes", index, "transitionIn", "duration"], "Fade exceeds segment duration");
+      }
+    }
+    scene.scenes.forEach((segment, i) => {
+      const path = ["scenes", i];
+      ids(segment.lights, [...path, "lights"]);
+      ids(segment.overlays, [...path, "overlays"]);
+      intervals(segment.overlays, [...path, "overlays"]);
+      const targets = ids(segment.entities, [...path, "entities"]);
+      ids(segment.effects, [...path, "effects"], targets);
+      segment.entities.forEach(({ materialId }, j) => {
+        if (materialId && !materials.has(materialId)) {
+          fail([...path, "entities", j, "materialId"], "Unknown material: " + materialId);
+        }
+      });
+      segment.animations.forEach(({ target, property, keyframes }, j) => {
+        const track = [...path, "animations", j];
+        if (property.startsWith("camera.") ? target !== "camera" : !targets.has(target)) {
+          fail([...track, "target"], "Invalid target for " + property + ": " + target);
+        }
+        const vector = [
+          "position",
+          "rotation",
+          "scale",
+          "camera.position",
+          "camera.target",
+        ].includes(property);
+        const expected = vector ? "vec3" : property === "visible" ? "boolean" : "number";
+        keyframes.forEach(({ value }, k) => {
+          if (vector ? !Array.isArray(value) : typeof value !== expected) {
+            fail([...track, "keyframes", k, "value"], "Expected " + expected + " for " + property);
+          }
+        });
       });
     });
   });
-});
 
 export type SceneDefinition = z.infer<typeof SceneDefinitionSchema>;
 export type SceneSegment = z.infer<typeof SceneSegmentSchema>;

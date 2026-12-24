@@ -58,6 +58,9 @@ Requirements:
 
 | Script | Description |
 | :--- | :--- |
+| `npm run lint` | Check source, scripts, tests and configuration using Biome |
+| `npm run format` | Apply Biome formatting before committing |
+| `npm run format:check` | Check formatting without writing files, as in CI |
 | `npm run typecheck` | Strict TypeScript check |
 | `npm run build` | Build browser bundle and Node CLI |
 | `npm run test:unit` | Unit tests |

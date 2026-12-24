@@ -9,6 +9,9 @@
     "clipforge": "./dist/node/cli.js"
   },
   "scripts": {
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
     "dev": "vite",
     "build:web": "vite build",
     "build:node": "tsc -p tsconfig.node.json",
@@ -35,6 +38,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/node": "^22.0.0",
     "@types/three": "~0.187.0",
     "playwright": "latest",

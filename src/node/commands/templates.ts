@@ -29,6 +29,8 @@ export async function runTemplates(args: string[]): Promise<number> {
     console.log(`  ${tpl.id.padEnd(24)} ${tpl.name} [${tpl.category}]`);
     console.log(`  ${"".padEnd(24)} ${tpl.description}`);
   }
-  console.log('\nTip: Run "clipforge templates export <id> [output.json]" to generate a scene JSON.');
+  console.log(
+    '\nTip: Run "clipforge templates export <id> [output.json]" to generate a scene JSON.',
+  );
   return 0;
 }

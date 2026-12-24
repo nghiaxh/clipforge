@@ -45,7 +45,13 @@ export const dataVisualizationTemplate: TemplateDefinition<typeof ParamsSchema> 
       metadata: { title: p.title, category: "data-visualization" },
       video: { width: p.width, height: p.height, fps: p.fps, durationSeconds: p.durationSeconds },
       seed: p.seed,
-      render: { quality: "standard", background: "#0f172a", toneMapping: "aces", exposure: 1.05, shadows: true },
+      render: {
+        quality: "standard",
+        background: "#0f172a",
+        toneMapping: "aces",
+        exposure: 1.05,
+        shadows: true,
+      },
       scenes: [
         {
           id: "main",
@@ -53,12 +59,33 @@ export const dataVisualizationTemplate: TemplateDefinition<typeof ParamsSchema> 
           duration: p.durationSeconds,
           camera: { type: "perspective", fov: 40, position: [5.5, 4.8, 7.2], target: [0, 1.8, 0] },
           lights: [
-            { id: "hemi", type: "hemisphere", skyColor: "#e0f2fe", groundColor: "#1e293b", intensity: 0.9 },
-            { id: "sun", type: "directional", color: "#ffffff", intensity: 2.2, position: [6, 12, 8], castShadow: true },
+            {
+              id: "hemi",
+              type: "hemisphere",
+              skyColor: "#e0f2fe",
+              groundColor: "#1e293b",
+              intensity: 0.9,
+            },
+            {
+              id: "sun",
+              type: "directional",
+              color: "#ffffff",
+              intensity: 2.2,
+              position: [6, 12, 8],
+              castShadow: true,
+            },
           ],
           entities: [
-            { id: "grid", component: "environment.ground-grid", props: { size: 20, divisions: 20 } },
-            { id: "bars", component: "charts.bar-chart-3d", props: { dataset: p.dataset, maxHeight: 4.2 } },
+            {
+              id: "grid",
+              component: "environment.ground-grid",
+              props: { size: 20, divisions: 20 },
+            },
+            {
+              id: "bars",
+              component: "charts.bar-chart-3d",
+              props: { dataset: p.dataset, maxHeight: 4.2 },
+            },
           ],
           animations: [
             {
@@ -71,7 +98,14 @@ export const dataVisualizationTemplate: TemplateDefinition<typeof ParamsSchema> 
             },
           ],
           overlays: [
-            { id: "title", space: "screen", type: "title", startTime: 0, position: { x: "50%", y: "9%" }, props: { text: p.title } },
+            {
+              id: "title",
+              space: "screen",
+              type: "title",
+              startTime: 0,
+              position: { x: "50%", y: "9%" },
+              props: { text: p.title },
+            },
             {
               id: "total-counter",
               space: "screen",

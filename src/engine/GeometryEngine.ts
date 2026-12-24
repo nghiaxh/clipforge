@@ -10,7 +10,11 @@ export class GeometryEngine {
     this.csgEvaluator.useGroups = false;
   }
 
-  createTube(points: Array<[number, number, number]>, radius = 0.12, tubularSegments = 48): THREE.TubeGeometry {
+  createTube(
+    points: Array<[number, number, number]>,
+    radius = 0.12,
+    tubularSegments = 48,
+  ): THREE.TubeGeometry {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
     return new THREE.TubeGeometry(curve, tubularSegments, radius, 14, false);
   }
@@ -77,11 +81,7 @@ export class GeometryEngine {
     brushB.updateMatrixWorld();
 
     const op =
-      operation === "union"
-        ? ADDITION
-        : operation === "intersect"
-          ? INTERSECTION
-          : SUBTRACTION;
+      operation === "union" ? ADDITION : operation === "intersect" ? INTERSECTION : SUBTRACTION;
 
     const result = this.csgEvaluator.evaluate(brushA, brushB, op);
     const outGeo = result.geometry;

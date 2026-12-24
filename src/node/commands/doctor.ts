@@ -28,18 +28,13 @@ export async function runDoctor(options: { gpuBackend?: GpuBackendOption } = {})
     if (probe.gpuInfo.backend === "swiftshader") {
       console.log("  Note: Running on CPU software fallback (SwiftShader).");
     }
-    if (
-      process.platform === "win32" &&
-      probe.gpuInfo.renderer.toLowerCase().includes("intel")
-    ) {
+    if (process.platform === "win32" && probe.gpuInfo.renderer.toLowerCase().includes("intel")) {
       console.log(
         "  Tip: Dual-GPU laptop detected using Intel iGPU. Set Chromium to High Performance in Windows Graphics Settings to use discrete GPU.",
       );
     }
   } catch (err) {
-    console.log(
-      `Chromium WebGL2: FAILED (${err instanceof Error ? err.message : String(err)})`,
-    );
+    console.log(`Chromium WebGL2: FAILED (${err instanceof Error ? err.message : String(err)})`);
   }
 
   const allOk = ffmpeg.available && ffmpeg.hasLibx264 && ffmpeg.hasAac && webglOk;

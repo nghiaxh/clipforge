@@ -72,7 +72,8 @@ export class RenderingEngine {
     const wantGrading = preset.colorGrading || Boolean(pp?.colorGrading);
     const wantSmaa = preset.antialiasing !== "none";
 
-    this.useComposer = this.quality !== "preview" && (wantAo || wantBloom || wantGrading || wantSmaa);
+    this.useComposer =
+      this.quality !== "preview" && (wantAo || wantBloom || wantGrading || wantSmaa);
 
     if (!this.useComposer) {
       return;
