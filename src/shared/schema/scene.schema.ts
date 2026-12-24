@@ -207,11 +207,8 @@ export const CaptionSchema = z.object({
 
 export const SceneSegmentSchema = z.object({
   id: z.string().min(1),
-  /** Reserved for multi-segment timelines; only the first segment is rendered in v0.1. */
   startTime: z.number().min(0).default(0),
-  /** Reserved for multi-segment timelines; video.durationSeconds controls the render length in v0.1. */
   duration: z.number().positive(),
-  /** Reserved for multi-segment timelines; transitions are not yet applied in v0.1. */
   transitionIn: z
     .object({
       type: z.enum(["none", "fade"]).default("none"),
@@ -308,7 +305,6 @@ export const SceneDefinitionSchema = z.object({
   materials: z.array(MaterialDefinitionSchema).default([]),
   /** Reserved fragment IDs; fragment resolution is not yet implemented in v0.1. */
   fragments: z.array(z.string()).default([]),
-  /** Scene segments. Only the first segment is rendered in v0.1 (see SceneSegmentSchema). */
   scenes: z.array(SceneSegmentSchema).min(1),
   audio: z
     .object({
@@ -347,6 +343,19 @@ export const SceneDefinitionSchema = z.object({
     if (assets.get(assetId) !== "audio") fail(["audio", "tracks", i, "assetId"], "Unknown audio: " + assetId);
   });
   intervals(scene.captions, ["captions"]);
+  const timeline = scene.scenes.map((segment, index) => ({ ...segment, index }))
+    .sort((a, b) => a.startTime - b.startTime);
+  let end = 0;
+  for (const { startTime, duration, transitionIn, index } of timeline) {
+    if (startTime < end - 1e-9) fail(["scenes", index, "startTime"], "Segments overlap");
+    end = startTime + duration;
+    if (end > scene.video.durationSeconds + 1e-9) {
+      fail(["scenes", index, "duration"], "Segment exceeds video duration");
+    }
+    if (transitionIn?.type === "fade" && transitionIn.duration > duration) {
+      fail(["scenes", index, "transitionIn", "duration"], "Fade exceeds segment duration");
+    }
+  }
   scene.scenes.forEach((segment, i) => {
     const path = ["scenes", i];
     ids(segment.lights, [...path, "lights"]);

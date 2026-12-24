@@ -75,8 +75,14 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
     scene.video.width = 256;
     scene.video.height = 144;
     scene.video.fps = 10;
-    scene.video.durationSeconds = 0.3;
-    scene.scenes[0]!.duration = 0.3;
+    scene.video.durationSeconds = 0.5;
+    const first = scene.scenes[0]!;
+    first.duration = 0.2;
+    scene.scenes.push({
+      ...first, id: "outro", startTime: 0.2, duration: 0.3,
+      transitionIn: { type: "fade", duration: 0.2 },
+      entities: [], animations: [], overlays: [],
+    });
 
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "clipforge-det-"));
     const runA = path.join(tmpDir, "a");
@@ -100,7 +106,8 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
         framesDir: runB,
       });
 
-      for (let i = 0; i < 3; i++) {
+      const hashes: string[] = [];
+      for (let i = 0; i < 5; i++) {
         const name = `frame_${String(i).padStart(6, "0")}.png`;
         const hashA = crypto
           .createHash("sha256")
@@ -111,7 +118,9 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
           .update(await fs.readFile(path.join(runB, name)))
           .digest("hex");
         expect(hashA).toBe(hashB);
+        hashes.push(hashA);
       }
+      expect(new Set(hashes.slice(1)).size).toBe(4);
     } finally {
       await server.close();
       await fs.rm(tmpDir, { recursive: true, force: true });

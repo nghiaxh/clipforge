@@ -26,6 +26,15 @@ body.preview-mode {
   overflow: hidden;
 }
 
+#clipforge-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: black;
+  opacity: var(--fade, 0);
+  pointer-events: none;
+}
+
 #clipforge-canvas {
   display: block;
   width: 100%;

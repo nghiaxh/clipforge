@@ -29,6 +29,8 @@ export class SceneEngine {
   private camera: THREE.Camera | null = null;
   private sceneDef: SceneDefinition | null = null;
   private componentInstances: ComponentInstance[] = [];
+  private activeSegment?: SceneSegment;
+  private quality?: QualityPreset;
   private totalFrames = 0;
   private lastShaderCompileMs = 0;
 
@@ -48,7 +50,17 @@ export class SceneEngine {
     this.sceneDef = sceneDef;
     this.totalFrames = Math.max(1, Math.round(sceneDef.video.durationSeconds * sceneDef.video.fps));
 
-    const segment = sceneDef.scenes[0]!;
+    this.quality = options?.quality;
+    await this.renderFrame(0);
+    return {
+      totalFrames: this.totalFrames,
+      shaderCompileMs: this.lastShaderCompileMs,
+      gpuInfo: this.rendering.getGpuInfo(),
+    };
+  }
+
+  private async activate(sceneDef: SceneDefinition, segment: SceneSegment): Promise<void> {
+    this.disposeSegment();
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(sceneDef.render.background);
 
@@ -68,7 +80,7 @@ export class SceneEngine {
     const cameraTarget = new THREE.Vector3(...segment.camera.target);
     camera.lookAt(cameraTarget);
 
-    this.rendering.configure(sceneDef, scene, camera, options?.quality);
+    this.rendering.configure(sceneDef, scene, camera, this.quality);
     this.addLights(scene, segment);
 
     const entities = new Map<string, THREE.Object3D>();
@@ -149,29 +161,41 @@ export class SceneEngine {
     }
 
     this.lastShaderCompileMs = this.rendering.compile(scene, camera);
-    await this.renderFrame(0);
-
-    return {
-      totalFrames: this.totalFrames,
-      shaderCompileMs: this.lastShaderCompileMs,
-      gpuInfo: this.rendering.getGpuInfo(),
-    };
+    this.activeSegment = segment;
   }
 
   async renderFrame(frameIndex: number): Promise<EngineStats> {
-    if (!this.scene || !this.camera || !this.sceneDef) {
-      throw new Error("Scene is not loaded");
-    }
-
+    if (!this.sceneDef) throw new Error("Scene is not loaded");
     const clamped = Math.max(0, Math.min(frameIndex, this.totalFrames - 1));
     const fps = this.sceneDef.video.fps;
-    const timeSeconds = clamped / fps;
+    const time = clamped / fps;
+    const segment = this.sceneDef.scenes.find((s) =>
+      time >= s.startTime && time < s.startTime + s.duration - 1e-9
+    );
+    const stage = this.rendering.renderer.domElement.parentElement;
+    if (!segment) {
+      if (this.activeSegment) this.disposeSegment();
+      this.rendering.renderer.setClearColor(this.sceneDef.render.background);
+      this.rendering.renderer.clear();
+      stage?.style.removeProperty("--fade");
+      this.lastShaderCompileMs = 0;
+      return { drawCalls: 0, triangles: 0, geometries: 0, textures: 0, frameRenderMs: 0, shaderCompileMs: 0 };
+    }
+    if (segment !== this.activeSegment) await this.activate(this.sceneDef, segment);
+    if (!this.scene || !this.camera) throw new Error("Segment is not loaded");
+    const timeSeconds = time - segment.startTime;
+    const fade = segment.transitionIn;
+    const opacity = fade?.type === "fade" && fade.duration > 0
+      ? Math.max(0, 1 - timeSeconds / fade.duration) : 0;
+    stage?.style.setProperty("--fade", String(opacity));
+    const frame = clamped - Math.ceil(segment.startTime * fps - 1e-9);
+    const totalFrames = Math.max(1, Math.round(segment.duration * fps));
     const frameCtx: FrameContext = {
-      frameIndex: clamped,
-      totalFrames: this.totalFrames,
+      frameIndex: frame,
+      totalFrames,
       fps,
       timeSeconds,
-      progress: clamped / Math.max(1, this.totalFrames - 1),
+      progress: Math.min(1, frame / Math.max(1, totalFrames - 1)),
       seed: this.sceneDef.seed,
       width: this.sceneDef.video.width,
       height: this.sceneDef.video.height,
@@ -196,7 +220,8 @@ export class SceneEngine {
     };
   }
 
-  disposeScene(): void {
+  private disposeSegment(): void {
+    this.activeSegment = undefined;
     for (const inst of this.componentInstances) {
       inst.dispose?.();
     }
@@ -211,6 +236,11 @@ export class SceneEngine {
       this.scene = null;
     }
     this.camera = null;
+  }
+
+  disposeScene(): void {
+    this.disposeSegment();
+    this.rendering.renderer.domElement.parentElement?.style.removeProperty("--fade");
     this.sceneDef = null;
     this.totalFrames = 0;
   }

@@ -195,7 +195,7 @@ All examples are validated in unit tests to ensure they stay in sync with the te
 
 A scene is a versioned JSON document validated by Zod. See [`src/shared/schema/scene.schema.ts`](src/shared/schema/scene.schema.ts) for the full schema and [`scenes/hello-cube.json`](scenes/hello-cube.json) for a complete example.
 
-> **v0.1 scope notes:** only the first entry of `scenes[]` is rendered, `fragments` are parsed but not resolved yet, and depth-of-field configuration (`postprocessing.dof`) is reserved for a future release. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the roadmap.
+> **v0.1 scope notes:** segments support cuts and fade-ins, `fragments` are parsed but not resolved yet, and depth-of-field configuration (`postprocessing.dof`) is reserved for a future release. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the roadmap.
 
 ```json
 {
@@ -359,7 +359,7 @@ Contributions are welcome! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for developm
 ## Roadmap
 
 - **MVP (current)** — core engine, 8 templates, CLI, offline MP4 pipeline, preview UI, test suite.
-- **Next** — schema/runtime gaps (multi-segment scenes, fragments, DoF, section planes, custom GLSL), stronger CI, docs, and component library expansion.
+- **Next** — schema/runtime gaps (fragments, DoF, section planes, custom GLSL), stronger CI, docs, and component library expansion.
 - **Later** — direct frame streaming to FFmpeg, resumable jobs, Linux CI matrix, AI extension, deterministic physics, and WebGPU exploration.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full status, known gaps, and prioritized improvement plan.

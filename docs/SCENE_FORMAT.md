@@ -96,9 +96,9 @@ Mỗi segment gồm:
 | Trường | Mặc định | Ghi chú |
 | :--- | :--- | :--- |
 | `id` | — | Bắt buộc |
-| `startTime` | `0` | **Dự phòng** cho multi-segment |
-| `duration` | — | Bắt buộc > 0; **dự phòng** cho multi-segment |
-| `transitionIn` | — | **Dự phòng**: `type`: `none` \| `fade`, `duration` (0.5) |
+| `startTime` | `0` | Thời điểm bắt đầu (giây) |
+| `duration` | — | Số giây, lớn hơn 0 |
+| `transitionIn` | — | `type`: `none` \| `fade`, `duration` (0.5) |
 | `camera` | perspective mặc định | Xem bên dưới |
 | `lights` | `[]` | Nếu rỗng, engine tự thêm hemisphere + directional mặc định |
 | `entities` | `[]` | Danh sách đối tượng |
@@ -106,7 +106,7 @@ Mỗi segment gồm:
 | `animations` | `[]` | Keyframe tracks |
 | `overlays` | `[]` | Overlay 2D/3D |
 
-> v0.1 chỉ render `scenes[0]`; `startTime`, `duration`, `transitionIn` của segment chưa ảnh hưởng kết quả.
+Segment chạy từ startTime đến trước startTime + duration, không được chồng lấn hoặc vượt quá video. Khoảng trống hiển thị màu nền. Animation và overlay tính từ đầu từng đoạn. Fade làm hình và overlay hiện dần từ màu đen trong số giây khai báo ở đầu đoạn mới.
 
 ### Camera
 
