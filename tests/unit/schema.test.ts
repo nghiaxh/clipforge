@@ -62,6 +62,7 @@ describe("scene.schema", () => {
           colorGrading: { contrast: 0.1, saturation: 0.2 },
         },
       },
+      assets: [{ id: "audio.ambient-bed", type: "audio", ref: "bed.wav" }],
       audio: {
         tracks: [
           {
@@ -118,6 +119,33 @@ describe("scene.schema", () => {
       ZodError,
     );
     expect(() => parseSceneDefinition({ ...base, scenes: [] })).toThrow(ZodError);
+  });
+
+  const repeated = { id: "a", type: "ambient" };
+  const reversed = { startTime: 1, endTime: 1 };
+  const track = { target: "a", property: "position", keyframes: [{ time: 0, value: 1 }] };
+  it.each([
+    ["captions", { captions: [{ ...reversed, text: "a" }] }, {}],
+    ["overlay time", {}, { overlays: [{ ...reversed, type: "title", id: "o" }] }],
+    ["entity ids", {}, { entities: [repeated, repeated] }],
+    ["light ids", {}, { lights: [repeated, repeated] }],
+    ["overlay ids", {}, { overlays: [1, 2].map(() => ({ id: "a", type: "title" })) }],
+    ["material ids", { materials: [repeated, repeated] }, {}],
+    ["material", {}, { entities: [{ id: "a", materialId: "bad" }] }],
+    ["HDRI", { render: { hdriAssetId: "bad" } }, {}],
+    ["audio", { audio: { tracks: [{ id: "a", assetId: "bad" }] } }, {}],
+    ["target", {}, { animations: [{ ...track, property: "material.opacity" }] }],
+    ["vector", {}, { animations: [track], entities: [repeated] }],
+    ["visibility", {}, { animations: [{ ...track, property: "visible" }], entities: [repeated] }],
+    ["scalar", {}, { animations: [{ ...track, property: "material.opacity", keyframes: [{ time: 0, value: true }] }], entities: [repeated] }],
+  ])("rejects invalid %s", (_, root, segment) => {
+    expect(() => parseSceneDefinition({
+      schemaVersion: "1.0",
+      metadata: { title: "Test" },
+      video: { durationSeconds: 2 },
+      scenes: [{ id: "main", duration: 2, ...segment }],
+      ...root,
+    })).toThrow(ZodError);
   });
 
   it("formats validation errors cleanly", () => {

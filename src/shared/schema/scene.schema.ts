@@ -316,6 +316,63 @@ export const SceneDefinitionSchema = z.object({
     })
     .optional(),
   captions: z.array(CaptionSchema).default([]),
+}).superRefine((scene, ctx) => {
+  type Path = (string | number)[];
+  function fail(path: Path, message: string) {
+    ctx.addIssue({ code: "custom", path, message });
+  }
+  function ids(items: { id: string }[], path: Path, seen = new Set<string>()) {
+    items.forEach(({ id }, i) => {
+      if (seen.has(id)) fail([...path, i, "id"], "Duplicate id: " + id);
+      seen.add(id);
+    });
+    return seen;
+  }
+  function intervals(items: { startTime: number; endTime?: number }[], path: Path) {
+    items.forEach(({ startTime, endTime }, i) => {
+      if (endTime !== undefined && endTime <= startTime) {
+        fail([...path, i, "endTime"], "Must be later than startTime");
+      }
+    });
+  }
+
+  ids(scene.assets, ["assets"]);
+  const materials = ids(scene.materials, ["materials"]);
+  const assets = new Map(scene.assets.map((asset) => [asset.id, asset.type]));
+  const hdri = scene.render.hdriAssetId;
+  if (hdri !== undefined && assets.get(hdri) !== "hdri") {
+    fail(["render", "hdriAssetId"], "Unknown HDRI: " + hdri);
+  }
+  scene.audio?.tracks.forEach(({ assetId }, i) => {
+    if (assets.get(assetId) !== "audio") fail(["audio", "tracks", i, "assetId"], "Unknown audio: " + assetId);
+  });
+  intervals(scene.captions, ["captions"]);
+  scene.scenes.forEach((segment, i) => {
+    const path = ["scenes", i];
+    ids(segment.lights, [...path, "lights"]);
+    ids(segment.overlays, [...path, "overlays"]);
+    intervals(segment.overlays, [...path, "overlays"]);
+    const targets = ids(segment.entities, [...path, "entities"]);
+    ids(segment.effects, [...path, "effects"], targets);
+    segment.entities.forEach(({ materialId }, j) => {
+      if (materialId && !materials.has(materialId)) {
+        fail([...path, "entities", j, "materialId"], "Unknown material: " + materialId);
+      }
+    });
+    segment.animations.forEach(({ target, property, keyframes }, j) => {
+      const track = [...path, "animations", j];
+      if (property.startsWith("camera.") ? target !== "camera" : !targets.has(target)) {
+        fail([...track, "target"], "Invalid target for " + property + ": " + target);
+      }
+      const vector = ["position", "rotation", "scale", "camera.position", "camera.target"].includes(property);
+      const expected = vector ? "vec3" : property === "visible" ? "boolean" : "number";
+      keyframes.forEach(({ value }, k) => {
+        if (vector ? !Array.isArray(value) : typeof value !== expected) {
+          fail([...track, "keyframes", k, "value"], "Expected " + expected + " for " + property);
+        }
+      });
+    });
+  });
 });
 
 export type SceneDefinition = z.infer<typeof SceneDefinitionSchema>;
