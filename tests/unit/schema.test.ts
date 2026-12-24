@@ -148,6 +148,13 @@ describe("scene.schema", () => {
     })).toThrow(ZodError);
   });
 
+  it.each([[0.9, 1, "overlap"], [1, 2, "exceeds"]] as const)("checks segment at %s", (startTime, duration, message) => {
+    expect(() => parseSceneDefinition({
+      schemaVersion: "1.0", metadata: { title: "Timeline" }, video: { durationSeconds: 2 },
+      scenes: [{ id: "a", duration: 1 }, { id: "b", startTime, duration }],
+    })).toThrow(message);
+  });
+
   it("formats validation errors cleanly", () => {
     try {
       parseSceneDefinition({ schemaVersion: "1.0", metadata: { title: "" } });
