@@ -59,8 +59,8 @@ export class SceneEngine {
       const hdriPath = assetRef ? assetRef.ref : sceneDef.render.hdriAssetId;
       try {
         scene.environment = await this.assets.loadHdri(hdriPath);
-      } catch {
-        // Keep scene lights active if HDRI is unavailable
+      } catch (error) {
+        console.warn(`ClipForge: HDRI ${assetRef?.id ?? hdriPath} (${hdriPath}): ${String(error)}`);
       }
     }
 

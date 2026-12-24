@@ -91,8 +91,8 @@ export class RenderingEngine {
         aoPass.configuration.intensity = 1.4;
         aoPass.configuration.halfRes = preset.ao === "half";
         composer.addPass(aoPass);
-      } catch {
-        // Fallback silently to rendering without AO if GPU/context rejects N8AO
+      } catch (error) {
+        console.warn(`ClipForge: N8AO initialization failed: ${String(error)}`);
       }
     }
 
