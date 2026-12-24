@@ -137,22 +137,43 @@ describe("scene.schema", () => {
     ["target", {}, { animations: [{ ...track, property: "material.opacity" }] }],
     ["vector", {}, { animations: [track], entities: [repeated] }],
     ["visibility", {}, { animations: [{ ...track, property: "visible" }], entities: [repeated] }],
-    ["scalar", {}, { animations: [{ ...track, property: "material.opacity", keyframes: [{ time: 0, value: true }] }], entities: [repeated] }],
+    [
+      "scalar",
+      {},
+      {
+        animations: [
+          { ...track, property: "material.opacity", keyframes: [{ time: 0, value: true }] },
+        ],
+        entities: [repeated],
+      },
+    ],
   ])("rejects invalid %s", (_, root, segment) => {
-    expect(() => parseSceneDefinition({
-      schemaVersion: "1.0",
-      metadata: { title: "Test" },
-      video: { durationSeconds: 2 },
-      scenes: [{ id: "main", duration: 2, ...segment }],
-      ...root,
-    })).toThrow(ZodError);
+    expect(() =>
+      parseSceneDefinition({
+        schemaVersion: "1.0",
+        metadata: { title: "Test" },
+        video: { durationSeconds: 2 },
+        scenes: [{ id: "main", duration: 2, ...segment }],
+        ...root,
+      }),
+    ).toThrow(ZodError);
   });
 
-  it.each([[0.9, 1, "overlap"], [1, 2, "exceeds"]] as const)("checks segment at %s", (startTime, duration, message) => {
-    expect(() => parseSceneDefinition({
-      schemaVersion: "1.0", metadata: { title: "Timeline" }, video: { durationSeconds: 2 },
-      scenes: [{ id: "a", duration: 1 }, { id: "b", startTime, duration }],
-    })).toThrow(message);
+  it.each([
+    [0.9, 1, "overlap"],
+    [1, 2, "exceeds"],
+  ] as const)("checks segment at %s", (startTime, duration, message) => {
+    expect(() =>
+      parseSceneDefinition({
+        schemaVersion: "1.0",
+        metadata: { title: "Timeline" },
+        video: { durationSeconds: 2 },
+        scenes: [
+          { id: "a", duration: 1 },
+          { id: "b", startTime, duration },
+        ],
+      }),
+    ).toThrow(message);
   });
 
   it("formats validation errors cleanly", () => {

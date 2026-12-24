@@ -100,7 +100,9 @@ export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
       qualitySelect.value = lastQuality;
       if (currentScene && !(error instanceof SyntaxError)) {
         const frame = currentFrame;
-        const info = await engine.loadScene(currentScene, { quality: lastQuality as QualityPreset });
+        const info = await engine.loadScene(currentScene, {
+          quality: lastQuality as QualityPreset,
+        });
         totalFrames = info.totalFrames;
         scrubber.max = String(totalFrames - 1);
         await renderAt(frame);
@@ -112,11 +114,13 @@ export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
 
   function tick(): void {
     if (!playing) return;
-    void renderAt(currentFrame + 1).then(() => {
-      if (playing) {
-        rafId = requestAnimationFrame(tick);
-      }
-    }).catch(showError);
+    void renderAt(currentFrame + 1)
+      .then(() => {
+        if (playing) {
+          rafId = requestAnimationFrame(tick);
+        }
+      })
+      .catch(showError);
   }
 
   playBtn.addEventListener("click", () => {

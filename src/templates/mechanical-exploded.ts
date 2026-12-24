@@ -17,7 +17,8 @@ export const mechanicalExplodedTemplate: TemplateDefinition<typeof ParamsSchema>
   id: "mechanical-exploded",
   name: "Mechanical Exploded View",
   category: "mechanical-exploded",
-  description: "Exploded mechanical assembly with rotating gear, housing separation, labels, and reassembly",
+  description:
+    "Exploded mechanical assembly with rotating gear, housing separation, labels, and reassembly",
   paramsSchema: ParamsSchema,
   defaultParams: ParamsSchema.parse({}),
   presets: {
@@ -50,11 +51,28 @@ export const mechanicalExplodedTemplate: TemplateDefinition<typeof ParamsSchema>
           duration: p.durationSeconds,
           camera: { type: "perspective", fov: 38, position: [5.5, 3.2, 6.5], target: [0, 1.4, 0] },
           lights: [
-            { id: "hemi", type: "hemisphere", skyColor: "#e2e8f0", groundColor: "#0f172a", intensity: 0.9 },
-            { id: "key", type: "directional", color: "#ffffff", intensity: 2.4, position: [6, 10, 8], castShadow: true },
+            {
+              id: "hemi",
+              type: "hemisphere",
+              skyColor: "#e2e8f0",
+              groundColor: "#0f172a",
+              intensity: 0.9,
+            },
+            {
+              id: "key",
+              type: "directional",
+              color: "#ffffff",
+              intensity: 2.4,
+              position: [6, 10, 8],
+              castShadow: true,
+            },
           ],
           entities: [
-            { id: "grid", component: "environment.ground-grid", props: { size: 18, divisions: 18 } },
+            {
+              id: "grid",
+              component: "environment.ground-grid",
+              props: { size: 18, divisions: 18 },
+            },
             {
               id: "assembly",
               component: "mechanical.exploded-assembly",
@@ -77,8 +95,22 @@ export const mechanicalExplodedTemplate: TemplateDefinition<typeof ParamsSchema>
             },
           ],
           overlays: [
-            { id: "title", space: "screen", type: "title", startTime: 0, position: { x: "50%", y: "9%" }, props: { text: "Gearbox Exploded View" } },
-            { id: "lbl-gear", space: "world", type: "label", startTime: 0.4, worldPosition: [0, 2.7, 0], props: { text: "Drive Gear" } },
+            {
+              id: "title",
+              space: "screen",
+              type: "title",
+              startTime: 0,
+              position: { x: "50%", y: "9%" },
+              props: { text: "Gearbox Exploded View" },
+            },
+            {
+              id: "lbl-gear",
+              space: "world",
+              type: "label",
+              startTime: 0.4,
+              worldPosition: [0, 2.7, 0],
+              props: { text: "Drive Gear" },
+            },
           ],
         },
       ],

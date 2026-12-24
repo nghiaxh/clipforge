@@ -45,10 +45,22 @@ export const scientificSolarTemplate: TemplateDefinition<typeof ParamsSchema> = 
           camera: { type: "perspective", fov: 42, position: [0, 7.5, 9.5], target: [0, 0, 0] },
           lights: [
             { id: "ambient", type: "ambient", color: "#94a3b8", intensity: 0.45 },
-            { id: "sun-light", type: "point", color: "#fef3c7", intensity: 40, distance: 30, position: [0, 0, 0], castShadow: false },
+            {
+              id: "sun-light",
+              type: "point",
+              color: "#fef3c7",
+              intensity: 40,
+              distance: 30,
+              position: [0, 0, 0],
+              castShadow: false,
+            },
           ],
           entities: [
-            { id: "solar", component: "scientific.solar-system", props: { orbitSpeedScale: p.orbitSpeedScale } },
+            {
+              id: "solar",
+              component: "scientific.solar-system",
+              props: { orbitSpeedScale: p.orbitSpeedScale },
+            },
           ],
           animations: [
             {
@@ -61,8 +73,22 @@ export const scientificSolarTemplate: TemplateDefinition<typeof ParamsSchema> = 
             },
           ],
           overlays: [
-            { id: "title", space: "screen", type: "title", startTime: 0, position: { x: "50%", y: "9%" }, props: { text: "Inner Solar System" } },
-            { id: "lbl-sun", space: "world", type: "label", startTime: 0.2, worldPosition: [0, 1.2, 0], props: { text: "Sun (Illustrative Scale)" } },
+            {
+              id: "title",
+              space: "screen",
+              type: "title",
+              startTime: 0,
+              position: { x: "50%", y: "9%" },
+              props: { text: "Inner Solar System" },
+            },
+            {
+              id: "lbl-sun",
+              space: "world",
+              type: "label",
+              startTime: 0.2,
+              worldPosition: [0, 1.2, 0],
+              props: { text: "Sun (Illustrative Scale)" },
+            },
           ],
         },
       ],

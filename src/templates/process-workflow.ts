@@ -28,7 +28,8 @@ export const processWorkflowTemplate: TemplateDefinition<typeof ParamsSchema> = 
   id: "process-workflow",
   name: "Process & Workflow Pipeline",
   category: "process-visualization",
-  description: "Connected workflow stages with animated flow particles, progress bar, and stage labels",
+  description:
+    "Connected workflow stages with animated flow particles, progress bar, and stage labels",
   paramsSchema: ParamsSchema,
   defaultParams: ParamsSchema.parse({}),
   presets: {
@@ -65,8 +66,22 @@ export const processWorkflowTemplate: TemplateDefinition<typeof ParamsSchema> = 
     ];
 
     const overlays = [
-      { id: "title", space: "screen" as const, type: "title" as const, startTime: 0, position: { x: "50%", y: "9%" }, props: { text: "Automated Pipeline" } },
-      { id: "progress", space: "screen" as const, type: "progress" as const, startTime: 0, position: { x: "50%", y: "92%" }, props: {} },
+      {
+        id: "title",
+        space: "screen" as const,
+        type: "title" as const,
+        startTime: 0,
+        position: { x: "50%", y: "9%" },
+        props: { text: "Automated Pipeline" },
+      },
+      {
+        id: "progress",
+        space: "screen" as const,
+        type: "progress" as const,
+        startTime: 0,
+        position: { x: "50%", y: "92%" },
+        props: {},
+      },
       ...p.stages.map((s, i) => ({
         id: `lbl-${i}`,
         space: "world" as const,
@@ -82,7 +97,13 @@ export const processWorkflowTemplate: TemplateDefinition<typeof ParamsSchema> = 
       metadata: { title: "Process Workflow Visualization", category: "process-visualization" },
       video: { width: p.width, height: p.height, fps: p.fps, durationSeconds: p.durationSeconds },
       seed: p.seed,
-      render: { quality: "standard", background: "#0f172a", toneMapping: "aces", exposure: 1.05, shadows: true },
+      render: {
+        quality: "standard",
+        background: "#0f172a",
+        toneMapping: "aces",
+        exposure: 1.05,
+        shadows: true,
+      },
       scenes: [
         {
           id: "main",
@@ -90,8 +111,21 @@ export const processWorkflowTemplate: TemplateDefinition<typeof ParamsSchema> = 
           duration: p.durationSeconds,
           camera: { type: "perspective", fov: 40, position: [0, 4.2, 9.2], target: [0, 0.8, 0] },
           lights: [
-            { id: "hemi", type: "hemisphere", skyColor: "#e0f2fe", groundColor: "#1e293b", intensity: 0.9 },
-            { id: "sun", type: "directional", color: "#ffffff", intensity: 2.2, position: [6, 12, 8], castShadow: true },
+            {
+              id: "hemi",
+              type: "hemisphere",
+              skyColor: "#e0f2fe",
+              groundColor: "#1e293b",
+              intensity: 0.9,
+            },
+            {
+              id: "sun",
+              type: "directional",
+              color: "#ffffff",
+              intensity: 2.2,
+              position: [6, 12, 8],
+              castShadow: true,
+            },
           ],
           entities,
           effects: [

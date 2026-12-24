@@ -18,9 +18,25 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
     try {
       const output = path.join(dir, "frames");
       const { stdout } = await execFileAsync(process.execPath, [
-        "dist/node/cli.js", "render", "scenes/hello-cube.json", "-o", output,
-        "--format", "sequence", "--width", "320", "--height", "180",
-        "--fps", "4", "--duration", "0.5", "--seed", "0", "-q", "preview",
+        "dist/node/cli.js",
+        "render",
+        "scenes/hello-cube.json",
+        "-o",
+        output,
+        "--format",
+        "sequence",
+        "--width",
+        "320",
+        "--height",
+        "180",
+        "--fps",
+        "4",
+        "--duration",
+        "0.5",
+        "--seed",
+        "0",
+        "-q",
+        "preview",
       ]);
       expect(stdout).toContain("ETA");
       expect((await fs.readdir(output)).sort()).toEqual(["frame_000000.png", "frame_000001.png"]);
@@ -97,9 +113,14 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
     const first = scene.scenes[0]!;
     first.duration = 0.2;
     scene.scenes.push({
-      ...first, id: "outro", startTime: 0.2, duration: 0.3,
+      ...first,
+      id: "outro",
+      startTime: 0.2,
+      duration: 0.3,
       transitionIn: { type: "fade", duration: 0.2 },
-      entities: [], animations: [], overlays: [],
+      entities: [],
+      animations: [],
+      overlays: [],
     });
 
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "clipforge-det-"));

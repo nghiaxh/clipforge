@@ -30,7 +30,13 @@ interface MaterialSpec {
 
 type ShapeSpec =
   | { kind: "box"; size: Vec3 }
-  | { kind: "cylinder"; radiusTop: number; radiusBottom: number; height: number; segments?: number };
+  | {
+      kind: "cylinder";
+      radiusTop: number;
+      radiusBottom: number;
+      height: number;
+      segments?: number;
+    };
 
 interface PartSpec {
   shape: ShapeSpec;
@@ -45,12 +51,60 @@ function createBoxGeometryData(sx: number, sy: number, sz: number): GeometryData
   const hz = sz / 2;
 
   const faces: Array<{ n: Vec3; v: Vec3[] }> = [
-    { n: [0, 0, 1], v: [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]] },
-    { n: [0, 0, -1], v: [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]] },
-    { n: [0, 1, 0], v: [[-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]] },
-    { n: [0, -1, 0], v: [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]] },
-    { n: [1, 0, 0], v: [[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]] },
-    { n: [-1, 0, 0], v: [[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]] },
+    {
+      n: [0, 0, 1],
+      v: [
+        [-hx, -hy, hz],
+        [hx, -hy, hz],
+        [hx, hy, hz],
+        [-hx, hy, hz],
+      ],
+    },
+    {
+      n: [0, 0, -1],
+      v: [
+        [hx, -hy, -hz],
+        [-hx, -hy, -hz],
+        [-hx, hy, -hz],
+        [hx, hy, -hz],
+      ],
+    },
+    {
+      n: [0, 1, 0],
+      v: [
+        [-hx, hy, hz],
+        [hx, hy, hz],
+        [hx, hy, -hz],
+        [-hx, hy, -hz],
+      ],
+    },
+    {
+      n: [0, -1, 0],
+      v: [
+        [-hx, -hy, -hz],
+        [hx, -hy, -hz],
+        [hx, -hy, hz],
+        [-hx, -hy, hz],
+      ],
+    },
+    {
+      n: [1, 0, 0],
+      v: [
+        [hx, -hy, hz],
+        [hx, -hy, -hz],
+        [hx, hy, -hz],
+        [hx, hy, hz],
+      ],
+    },
+    {
+      n: [-1, 0, 0],
+      v: [
+        [-hx, -hy, -hz],
+        [-hx, -hy, hz],
+        [-hx, hy, hz],
+        [-hx, hy, -hz],
+      ],
+    },
   ];
 
   const pos: number[] = [];
@@ -118,9 +172,15 @@ function createCylinderGeometryData(
       const a1 = ((i + 1) / radialSegments) * Math.PI * 2;
       const base = pos.length / 3;
       pos.push(
-        0, half, 0,
-        radiusTop * Math.cos(a1), half, radiusTop * Math.sin(a1),
-        radiusTop * Math.cos(a0), half, radiusTop * Math.sin(a0),
+        0,
+        half,
+        0,
+        radiusTop * Math.cos(a1),
+        half,
+        radiusTop * Math.sin(a1),
+        radiusTop * Math.cos(a0),
+        half,
+        radiusTop * Math.sin(a0),
       );
       norm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
       idx.push(base, base + 1, base + 2);
@@ -133,9 +193,15 @@ function createCylinderGeometryData(
       const a1 = ((i + 1) / radialSegments) * Math.PI * 2;
       const base = pos.length / 3;
       pos.push(
-        0, -half, 0,
-        radiusBottom * Math.cos(a0), -half, radiusBottom * Math.sin(a0),
-        radiusBottom * Math.cos(a1), -half, radiusBottom * Math.sin(a1),
+        0,
+        -half,
+        0,
+        radiusBottom * Math.cos(a0),
+        -half,
+        radiusBottom * Math.sin(a0),
+        radiusBottom * Math.cos(a1),
+        -half,
+        radiusBottom * Math.sin(a1),
       );
       norm.push(0, -1, 0, 0, -1, 0, 0, -1, 0);
       idx.push(base, base + 1, base + 2);
@@ -208,8 +274,12 @@ function buildGlb(modelName: string, materials: MaterialSpec[], parts: PartSpec[
     const positions = new Float32Array(raw.positions.length);
     const normals = new Float32Array(raw.normals.length);
 
-    let minX = Infinity, minY = Infinity, minZ = Infinity;
-    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    let minX = Infinity,
+      minY = Infinity,
+      minZ = Infinity;
+    let maxX = -Infinity,
+      maxY = -Infinity,
+      maxZ = -Infinity;
 
     for (let i = 0; i < vertexCount; i++) {
       const o = i * 3;
@@ -232,8 +302,12 @@ function buildGlb(modelName: string, materials: MaterialSpec[], parts: PartSpec[
       normals[o + 1] = rn[1];
       normals[o + 2] = rn[2];
 
-      minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
-      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); maxZ = Math.max(maxZ, z);
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      minZ = Math.min(minZ, z);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+      maxZ = Math.max(maxZ, z);
     }
 
     const posBuf = Buffer.from(positions.buffer, positions.byteOffset, positions.byteLength);
@@ -241,11 +315,26 @@ function buildGlb(modelName: string, materials: MaterialSpec[], parts: PartSpec[
     const idxBuf = Buffer.from(raw.indices.buffer, raw.indices.byteOffset, raw.indices.byteLength);
 
     const posOffset = appendChunk(posBuf);
-    bufferViews.push({ buffer: 0, byteOffset: posOffset, byteLength: posBuf.length, target: 34962 });
+    bufferViews.push({
+      buffer: 0,
+      byteOffset: posOffset,
+      byteLength: posBuf.length,
+      target: 34962,
+    });
     const normOffset = appendChunk(normBuf);
-    bufferViews.push({ buffer: 0, byteOffset: normOffset, byteLength: normBuf.length, target: 34962 });
+    bufferViews.push({
+      buffer: 0,
+      byteOffset: normOffset,
+      byteLength: normBuf.length,
+      target: 34962,
+    });
     const idxOffset = appendChunk(idxBuf);
-    bufferViews.push({ buffer: 0, byteOffset: idxOffset, byteLength: idxBuf.length, target: 34963 });
+    bufferViews.push({
+      buffer: 0,
+      byteOffset: idxOffset,
+      byteLength: idxBuf.length,
+      target: 34963,
+    });
 
     const posView = bufferViews.length - 3;
     const normView = bufferViews.length - 2;
@@ -319,18 +408,26 @@ function buildGlb(modelName: string, materials: MaterialSpec[], parts: PartSpec[
   let offset = 0;
 
   // GLB Header
-  out.writeUInt32LE(0x46546c67, offset); offset += 4; // 'glTF'
-  out.writeUInt32LE(2, offset); offset += 4;
-  out.writeUInt32LE(totalLength, offset); offset += 4;
+  out.writeUInt32LE(0x46546c67, offset);
+  offset += 4; // 'glTF'
+  out.writeUInt32LE(2, offset);
+  offset += 4;
+  out.writeUInt32LE(totalLength, offset);
+  offset += 4;
 
   // JSON Chunk
-  out.writeUInt32LE(jsonChunk.length, offset); offset += 4;
-  out.writeUInt32LE(0x4e4f534a, offset); offset += 4; // 'JSON'
-  jsonChunk.copy(out, offset); offset += jsonChunk.length;
+  out.writeUInt32LE(jsonChunk.length, offset);
+  offset += 4;
+  out.writeUInt32LE(0x4e4f534a, offset);
+  offset += 4; // 'JSON'
+  jsonChunk.copy(out, offset);
+  offset += jsonChunk.length;
 
   // BIN Chunk
-  out.writeUInt32LE(binBuffer.length, offset); offset += 4;
-  out.writeUInt32LE(0x004e4942, offset); offset += 4; // 'BIN\0'
+  out.writeUInt32LE(binBuffer.length, offset);
+  offset += 4;
+  out.writeUInt32LE(0x004e4942, offset);
+  offset += 4; // 'BIN\0'
   binBuffer.copy(out, offset);
 
   return out;
@@ -347,9 +444,7 @@ function buildSpeakerGlb(): Buffer {
         roughnessFactor: 0.28,
       },
     ],
-    [
-      { shape: { kind: "box", size: [1.2, 1.8, 0.9] }, position: [0, 0.9, 0], material: 0 },
-    ],
+    [{ shape: { kind: "box", size: [1.2, 1.8, 0.9] }, position: [0, 0.9, 0], material: 0 }],
   );
 }
 
@@ -384,7 +479,11 @@ function buildCameraGlb(): Buffer {
     ],
     [
       { shape: { kind: "box", size: [1.6, 1.0, 0.8] }, position: [0, 0.8, 0], material: 0 },
-      { shape: { kind: "box", size: [0.22, 0.9, 0.86] }, position: [0.75, 0.78, 0.02], material: 1 },
+      {
+        shape: { kind: "box", size: [0.22, 0.9, 0.86] },
+        position: [0.75, 0.78, 0.02],
+        material: 1,
+      },
       {
         shape: { kind: "cylinder", radiusTop: 0.42, radiusBottom: 0.42, height: 0.55 },
         position: [0, 0.82, 0.66],
@@ -403,7 +502,11 @@ function buildCameraGlb(): Buffer {
         position: [0.55, 1.34, 0.1],
         material: 2,
       },
-      { shape: { kind: "box", size: [0.3, 0.12, 0.06] }, position: [-0.45, 1.22, 0.41], material: 2 },
+      {
+        shape: { kind: "box", size: [0.3, 0.12, 0.06] },
+        position: [-0.45, 1.22, 0.41],
+        material: 2,
+      },
     ],
   );
 }
@@ -428,7 +531,13 @@ function buildLampGlb(): Buffer {
     ],
     [
       {
-        shape: { kind: "cylinder", radiusTop: 0.48, radiusBottom: 0.52, height: 0.14, segments: 32 },
+        shape: {
+          kind: "cylinder",
+          radiusTop: 0.48,
+          radiusBottom: 0.52,
+          height: 0.14,
+          segments: 32,
+        },
         position: [0, 0.07, 0],
         material: 0,
       },
@@ -438,7 +547,13 @@ function buildLampGlb(): Buffer {
         material: 0,
       },
       {
-        shape: { kind: "cylinder", radiusTop: 0.32, radiusBottom: 0.68, height: 0.75, segments: 32 },
+        shape: {
+          kind: "cylinder",
+          radiusTop: 0.32,
+          radiusBottom: 0.68,
+          height: 0.75,
+          segments: 32,
+        },
         position: [0, 2.45, 0],
         material: 1,
       },
@@ -555,7 +670,7 @@ function floatToRgbe(r: number, g: number, b: number): [number, number, number, 
   const maxVal = Math.max(r, g, b);
   if (maxVal < 1e-32) return [0, 0, 0, 0];
   const exp = Math.floor(Math.log2(maxVal)) + 1;
-  const scale = Math.pow(2, -exp) * 256;
+  const scale = 2 ** -exp * 256;
   return [
     Math.min(255, Math.max(0, Math.floor(r * scale))),
     Math.min(255, Math.max(0, Math.floor(g * scale))),
@@ -564,11 +679,7 @@ function floatToRgbe(r: number, g: number, b: number): [number, number, number, 
   ];
 }
 
-function buildHdr(
-  width: number,
-  height: number,
-  shader: (u: number, v: number) => Vec3,
-): Buffer {
+function buildHdr(width: number, height: number, shader: (u: number, v: number) => Vec3): Buffer {
   const header = Buffer.from(
     `#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${height} +X ${width}\n`,
     "ascii",
@@ -673,7 +784,7 @@ function buildSunsetSkyHdr(): Buffer {
       g += boost * 0.78;
       b += boost * 0.45;
     } else if (sunDist < 0.35) {
-      const glow = Math.pow(1 - sunDist / 0.35, 2) * 0.6;
+      const glow = (1 - sunDist / 0.35) ** 2 * 0.6;
       r += glow;
       g += glow * 0.55;
       b += glow * 0.25;
@@ -695,7 +806,7 @@ function buildNightCityHdr(): Buffer {
     let g = 0.03 + v * 0.06;
     let b = 0.08 + v * 0.12;
 
-    const horizon = Math.exp(-Math.pow((v - 0.45) / 0.12, 2));
+    const horizon = Math.exp(-(((v - 0.45) / 0.12) ** 2));
     r += horizon * 0.12;
     g += horizon * 0.08;
     b += horizon * 0.2;
@@ -733,7 +844,7 @@ function buildOvercastDayHdr(): Buffer {
 
     const sunDist = Math.hypot(u - 0.35, v - 0.82);
     if (sunDist < 0.5) {
-      const boost = Math.pow(1 - sunDist / 0.5, 2) * 1.8;
+      const boost = (1 - sunDist / 0.5) ** 2 * 1.8;
       r += boost;
       g += boost;
       b += boost;
@@ -748,7 +859,11 @@ function buildOvercastDayHdr(): Buffer {
   });
 }
 
-function buildWav(durationSeconds: number, sampleRate: number, sampleAt: (t: number) => number): Buffer {
+function buildWav(
+  durationSeconds: number,
+  sampleRate: number,
+  sampleAt: (t: number) => number,
+): Buffer {
   const numSamples = Math.floor(durationSeconds * sampleRate);
   const dataSize = numSamples * 2;
   const buf = Buffer.alloc(44 + dataSize);
@@ -806,7 +921,8 @@ function buildChimeWav(durationSeconds = 1.6, sampleRate = 44100): Buffer {
       const f = tones[i]!;
       const decay = Math.exp(-t * (3.2 + i * 0.6));
       const stagger = Math.max(0, t - i * 0.06);
-      const voice = Math.sin(2 * Math.PI * f * stagger) + Math.sin(2 * Math.PI * f * 2 * stagger) * 0.25;
+      const voice =
+        Math.sin(2 * Math.PI * f * stagger) + Math.sin(2 * Math.PI * f * 2 * stagger) * 0.25;
       sample += voice * decay * 0.14;
     }
     return sample * attack * fadeOut;
@@ -840,7 +956,7 @@ function buildWhooshWav(durationSeconds = 0.9, sampleRate = 44100): Buffer {
     const progress = t / durationSeconds;
     const cutoff = 0.02 + 0.35 * Math.sin(Math.PI * progress);
     lowpass += cutoff * (nextNoise() - lowpass);
-    const env = Math.pow(Math.sin(Math.PI * progress), 2);
+    const env = Math.sin(Math.PI * progress) ** 2;
     return lowpass * env * 1.5;
   });
 }
@@ -939,18 +1055,48 @@ async function main(): Promise<void> {
   }
 
   const definitions: Array<{ id: string; type: string; file: string; data: Buffer }> = [
-    { id: "product-speaker", type: "glb", file: "models/product-speaker.glb", data: buildSpeakerGlb() },
-    { id: "product-camera", type: "glb", file: "models/product-camera.glb", data: buildCameraGlb() },
+    {
+      id: "product-speaker",
+      type: "glb",
+      file: "models/product-speaker.glb",
+      data: buildSpeakerGlb(),
+    },
+    {
+      id: "product-camera",
+      type: "glb",
+      file: "models/product-camera.glb",
+      data: buildCameraGlb(),
+    },
     { id: "product-lamp", type: "glb", file: "models/product-lamp.glb", data: buildLampGlb() },
-    { id: "furniture-table", type: "glb", file: "models/furniture-table.glb", data: buildTableGlb() },
-    { id: "furniture-chair", type: "glb", file: "models/furniture-chair.glb", data: buildChairGlb() },
-    { id: "mechanical-gear", type: "glb", file: "models/mechanical-gear.glb", data: buildGearGlb() },
+    {
+      id: "furniture-table",
+      type: "glb",
+      file: "models/furniture-table.glb",
+      data: buildTableGlb(),
+    },
+    {
+      id: "furniture-chair",
+      type: "glb",
+      file: "models/furniture-chair.glb",
+      data: buildChairGlb(),
+    },
+    {
+      id: "mechanical-gear",
+      type: "glb",
+      file: "models/mechanical-gear.glb",
+      data: buildGearGlb(),
+    },
 
     { id: "studio-soft", type: "hdri", file: "hdri/studio-soft.hdr", data: buildStudioSoftHdr() },
     { id: "studio-warm", type: "hdri", file: "hdri/studio-warm.hdr", data: buildStudioWarmHdr() },
     { id: "sunset-sky", type: "hdri", file: "hdri/sunset-sky.hdr", data: buildSunsetSkyHdr() },
     { id: "night-city", type: "hdri", file: "hdri/night-city.hdr", data: buildNightCityHdr() },
-    { id: "overcast-day", type: "hdri", file: "hdri/overcast-day.hdr", data: buildOvercastDayHdr() },
+    {
+      id: "overcast-day",
+      type: "hdri",
+      file: "hdri/overcast-day.hdr",
+      data: buildOvercastDayHdr(),
+    },
 
     {
       id: "ambient-bed",
@@ -971,11 +1117,31 @@ async function main(): Promise<void> {
       data: buildChordWav([110.0, 130.81, 164.81, 196.0], 6, 44100, 0.11, 1.1, 0.18),
     },
     { id: "chime-notify", type: "audio", file: "audio/chime-notify.wav", data: buildChimeWav() },
-    { id: "impact-cinematic", type: "audio", file: "audio/impact-cinematic.wav", data: buildImpactWav() },
-    { id: "whoosh-transition", type: "audio", file: "audio/whoosh-transition.wav", data: buildWhooshWav() },
+    {
+      id: "impact-cinematic",
+      type: "audio",
+      file: "audio/impact-cinematic.wav",
+      data: buildImpactWav(),
+    },
+    {
+      id: "whoosh-transition",
+      type: "audio",
+      file: "audio/whoosh-transition.wav",
+      data: buildWhooshWav(),
+    },
 
-    { id: "grid-panel", type: "texture", file: "textures/grid-panel.png", data: buildGridPanelPng() },
-    { id: "brushed-metal", type: "texture", file: "textures/brushed-metal.png", data: buildBrushedMetalPng() },
+    {
+      id: "grid-panel",
+      type: "texture",
+      file: "textures/grid-panel.png",
+      data: buildGridPanelPng(),
+    },
+    {
+      id: "brushed-metal",
+      type: "texture",
+      file: "textures/brushed-metal.png",
+      data: buildBrushedMetalPng(),
+    },
   ];
 
   const manifestAssets = [];

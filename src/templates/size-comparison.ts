@@ -30,7 +30,8 @@ export const sizeComparisonTemplate: TemplateDefinition<typeof ParamsSchema> = {
   id: "size-comparison",
   name: "Object Size Comparison",
   category: "size-comparison",
-  description: "Configurable objects arranged by height with animated camera dolly and measurements",
+  description:
+    "Configurable objects arranged by height with animated camera dolly and measurements",
   paramsSchema: ParamsSchema,
   defaultParams: ParamsSchema.parse({}),
   presets: {
@@ -54,7 +55,14 @@ export const sizeComparisonTemplate: TemplateDefinition<typeof ParamsSchema> = {
     ];
 
     const overlays = [
-      { id: "title", space: "screen" as const, type: "title" as const, startTime: 0, position: { x: "50%", y: "9%" }, props: { text: "Height Comparison" } },
+      {
+        id: "title",
+        space: "screen" as const,
+        type: "title" as const,
+        startTime: 0,
+        position: { x: "50%", y: "9%" },
+        props: { text: "Height Comparison" },
+      },
       ...p.items.map((item, i) => ({
         id: `lbl-${i}`,
         space: "world" as const,
@@ -71,7 +79,13 @@ export const sizeComparisonTemplate: TemplateDefinition<typeof ParamsSchema> = {
       metadata: { title: "Object Size Comparison", category: "size-comparison" },
       video: { width: p.width, height: p.height, fps: p.fps, durationSeconds: p.durationSeconds },
       seed: p.seed,
-      render: { quality: "standard", background: "#0f172a", toneMapping: "aces", exposure: 1.05, shadows: true },
+      render: {
+        quality: "standard",
+        background: "#0f172a",
+        toneMapping: "aces",
+        exposure: 1.05,
+        shadows: true,
+      },
       scenes: [
         {
           id: "main",
@@ -79,8 +93,21 @@ export const sizeComparisonTemplate: TemplateDefinition<typeof ParamsSchema> = {
           duration: p.durationSeconds,
           camera: { type: "perspective", fov: 42, position: [0, 3.2, 9.5], target: [0, 2.0, 0] },
           lights: [
-            { id: "hemi", type: "hemisphere", skyColor: "#e0f2fe", groundColor: "#1e293b", intensity: 0.9 },
-            { id: "sun", type: "directional", color: "#ffffff", intensity: 2.2, position: [8, 16, 10], castShadow: true },
+            {
+              id: "hemi",
+              type: "hemisphere",
+              skyColor: "#e0f2fe",
+              groundColor: "#1e293b",
+              intensity: 0.9,
+            },
+            {
+              id: "sun",
+              type: "directional",
+              color: "#ffffff",
+              intensity: 2.2,
+              position: [8, 16, 10],
+              castShadow: true,
+            },
           ],
           entities,
           animations: [

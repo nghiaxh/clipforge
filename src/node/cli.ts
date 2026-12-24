@@ -13,7 +13,8 @@ import { QualityPresetSchema } from "../shared/schema/scene.schema.js";
 const gpu = z.enum(["auto", "d3d11", "vulkan", "egl", "swiftshader"]);
 function choice<T extends string>(name: string, schema: z.ZodEnum<Record<T, T>>, value: string): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new Error("Invalid --" + name + ". Expected " + schema.options.join("|"));
+  if (!result.success)
+    throw new Error("Invalid --" + name + ". Expected " + schema.options.join("|"));
   return result.data;
 }
 
@@ -40,7 +41,9 @@ async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
 
   if (command === "--version" || command === "-v") {
-    console.log(JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version);
+    console.log(
+      JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version,
+    );
     return;
   }
   if (rest.includes("--help") || rest.includes("-h")) return printHelp();
@@ -59,7 +62,8 @@ async function main(): Promise<void> {
   }
 
   if (command === "templates") {
-    if (rest.length && (rest[0] !== "export" || rest.length > 3)) throw new Error("Invalid templates arguments");
+    if (rest.length && (rest[0] !== "export" || rest.length > 3))
+      throw new Error("Invalid templates arguments");
     process.exit(await runTemplates(rest));
   }
 
@@ -80,23 +84,36 @@ async function main(): Promise<void> {
   if (command === "render" || command === "batch") {
     const string = { type: "string" } as const;
     const { values, positionals } = parseArgs({
-      args: rest, allowPositionals: true,
+      args: rest,
+      allowPositionals: true,
       options: {
         output: { type: "string", short: "o" },
         quality: { type: "string", short: "q" },
         gpu: string,
         "keep-frames": { type: "boolean" },
         "caption-mode": string,
-        format: string, width: string, height: string, fps: string, duration: string, seed: string,
+        format: string,
+        width: string,
+        height: string,
+        fps: string,
+        duration: string,
+        seed: string,
       },
     });
     const [input] = positionals;
     if (!input || positionals.length !== 1) throw new Error(command + " needs one input path");
     const common = {
-      quality: values.quality === undefined ? undefined : choice("quality", QualityPresetSchema, values.quality),
+      quality:
+        values.quality === undefined
+          ? undefined
+          : choice("quality", QualityPresetSchema, values.quality),
       gpuBackend: choice("gpu", gpu, values.gpu ?? "auto"),
       keepFrames: values["keep-frames"],
-      captionMode: choice("caption-mode", z.enum(["burn-in", "soft", "none"]), values["caption-mode"] ?? "burn-in"),
+      captionMode: choice(
+        "caption-mode",
+        z.enum(["burn-in", "soft", "none"]),
+        values["caption-mode"] ?? "burn-in",
+      ),
     };
     if (command === "batch") {
       for (const key of ["format", "width", "height", "fps", "duration", "seed"] as const) {
@@ -105,11 +122,15 @@ async function main(): Promise<void> {
       process.exit(await runBatch({ ...common, scenesDir: input, outDir: values.output }));
     }
     const { width, height, fps, duration, seed } = values;
-    process.exit(await runRender({
-      ...common, sceneFile: input, outputPath: values.output,
-      format: choice("format", z.enum(["mp4", "sequence"]), values.format ?? "mp4"),
-      overrides: { width, height, fps, duration, seed },
-    }));
+    process.exit(
+      await runRender({
+        ...common,
+        sceneFile: input,
+        outputPath: values.output,
+        format: choice("format", z.enum(["mp4", "sequence"]), values.format ?? "mp4"),
+        overrides: { width, height, fps, duration, seed },
+      }),
+    );
   }
 
   console.error(`Unknown command: ${command}\n`);

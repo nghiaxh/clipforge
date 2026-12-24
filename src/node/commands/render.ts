@@ -1,6 +1,11 @@
 import path from "node:path";
 import { ZodError } from "zod";
-import { parseSceneDefinition, type SceneDefinition, formatZodError, QualityPresetSchema } from "../../shared/schema/scene.schema.js";
+import {
+  parseSceneDefinition,
+  type SceneDefinition,
+  formatZodError,
+  QualityPresetSchema,
+} from "../../shared/schema/scene.schema.js";
 import type { QualityPreset } from "../../shared/types/core.js";
 import { runRenderPipeline, type RenderPipelineOptions } from "../pipeline/RenderPipeline.js";
 import type { GpuBackendOption } from "../pipeline/GpuDiagnostics.js";
@@ -19,7 +24,10 @@ export interface RenderCommandOptions {
   overrides?: Partial<Record<"width" | "height" | "fps" | "duration" | "seed", string>>;
 }
 
-export function applyOverrides(scene: SceneDefinition, values: RenderCommandOptions["overrides"] = {}) {
+export function applyOverrides(
+  scene: SceneDefinition,
+  values: RenderCommandOptions["overrides"] = {},
+) {
   const video = { ...scene.video };
   let seed = scene.seed;
   for (const [key, raw] of Object.entries(values)) {
@@ -30,16 +38,25 @@ export function applyOverrides(scene: SceneDefinition, values: RenderCommandOpti
     if (key === "duration") video.durationSeconds = value;
     if (key === "width" || key === "height" || key === "fps") video[key] = value;
   }
-  const scenes = scene.scenes.filter((s) => s.startTime < video.durationSeconds).map((s) => {
-    const duration = Math.min(s.duration, video.durationSeconds - s.startTime);
-    return { ...s, duration, transitionIn: s.transitionIn && {
-      ...s.transitionIn, duration: Math.min(duration, s.transitionIn.duration),
-    } };
-  });
+  const scenes = scene.scenes
+    .filter((s) => s.startTime < video.durationSeconds)
+    .map((s) => {
+      const duration = Math.min(s.duration, video.durationSeconds - s.startTime);
+      return {
+        ...s,
+        duration,
+        transitionIn: s.transitionIn && {
+          ...s.transitionIn,
+          duration: Math.min(duration, s.transitionIn.duration),
+        },
+      };
+    });
   return parseSceneDefinition({ ...scene, video, seed, scenes });
 }
 
-export async function withCancellation(run: (signal: AbortSignal) => Promise<number>): Promise<number> {
+export async function withCancellation(
+  run: (signal: AbortSignal) => Promise<number>,
+): Promise<number> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   process.on("SIGINT", cancel);
@@ -54,7 +71,7 @@ export async function withCancellation(run: (signal: AbortSignal) => Promise<num
 
 export async function runRender(options: RenderCommandOptions): Promise<number> {
   if (!options.signal) return withCancellation((signal) => runRender({ ...options, signal }));
-  let scene;
+  let scene: SceneDefinition;
   try {
     scene = applyOverrides(await loadAndValidateSceneFile(options.sceneFile), options.overrides);
   } catch (err) {
@@ -70,14 +87,18 @@ export async function runRender(options: RenderCommandOptions): Promise<number> 
   if (options.quality) {
     const parsed = QualityPresetSchema.safeParse(options.quality);
     if (!parsed.success) {
-      console.error(`Invalid --quality value "${options.quality}". Expected: preview|standard|high|cinematic`);
+      console.error(
+        `Invalid --quality value "${options.quality}". Expected: preview|standard|high|cinematic`,
+      );
       return 1;
     }
     quality = parsed.data;
   }
 
   const baseName = path.basename(options.sceneFile, path.extname(options.sceneFile));
-  const outputPath = options.outputPath ?? path.resolve("output", options.format === "sequence" ? baseName : baseName + ".mp4");
+  const outputPath =
+    options.outputPath ??
+    path.resolve("output", options.format === "sequence" ? baseName : baseName + ".mp4");
 
   try {
     console.log(`Rendering "${scene.metadata.title}" -> ${outputPath}`);
@@ -94,7 +115,9 @@ export async function runRender(options: RenderCommandOptions): Promise<number> 
       session: options.session,
       onProgress: (frameIndex, totalFrames, frameMs) => {
         elapsed += frameMs;
-        const eta = Math.ceil(elapsed / (frameIndex + 1) * (totalFrames - frameIndex - 1) / 1000);
+        const eta = Math.ceil(
+          ((elapsed / (frameIndex + 1)) * (totalFrames - frameIndex - 1)) / 1000,
+        );
         const pct = Math.round(((frameIndex + 1) / totalFrames) * 100);
         if (frameIndex === 0 || (frameIndex + 1) % 10 === 0 || frameIndex + 1 === totalFrames) {
           console.log(

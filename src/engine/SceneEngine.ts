@@ -169,8 +169,8 @@ export class SceneEngine {
     const clamped = Math.max(0, Math.min(frameIndex, this.totalFrames - 1));
     const fps = this.sceneDef.video.fps;
     const time = clamped / fps;
-    const segment = this.sceneDef.scenes.find((s) =>
-      time >= s.startTime && time < s.startTime + s.duration - 1e-9
+    const segment = this.sceneDef.scenes.find(
+      (s) => time >= s.startTime && time < s.startTime + s.duration - 1e-9,
     );
     const stage = this.rendering.renderer.domElement.parentElement;
     if (!segment) {
@@ -179,14 +179,21 @@ export class SceneEngine {
       this.rendering.renderer.clear();
       stage?.style.removeProperty("--fade");
       this.lastShaderCompileMs = 0;
-      return { drawCalls: 0, triangles: 0, geometries: 0, textures: 0, frameRenderMs: 0, shaderCompileMs: 0 };
+      return {
+        drawCalls: 0,
+        triangles: 0,
+        geometries: 0,
+        textures: 0,
+        frameRenderMs: 0,
+        shaderCompileMs: 0,
+      };
     }
     if (segment !== this.activeSegment) await this.activate(this.sceneDef, segment);
     if (!this.scene || !this.camera) throw new Error("Segment is not loaded");
     const timeSeconds = time - segment.startTime;
     const fade = segment.transitionIn;
-    const opacity = fade?.type === "fade" && fade.duration > 0
-      ? Math.max(0, 1 - timeSeconds / fade.duration) : 0;
+    const opacity =
+      fade?.type === "fade" && fade.duration > 0 ? Math.max(0, 1 - timeSeconds / fade.duration) : 0;
     stage?.style.setProperty("--fade", String(opacity));
     const frame = clamped - Math.ceil(segment.startTime * fps - 1e-9);
     const totalFrames = Math.max(1, Math.round(segment.duration * fps));
@@ -279,19 +286,61 @@ export class SceneEngine {
   } {
     switch (preset) {
       case "metal":
-        return { roughness: 0.25, metalness: 0.9, opacity: 1, transparent: false, emissiveIntensity: 0 };
+        return {
+          roughness: 0.25,
+          metalness: 0.9,
+          opacity: 1,
+          transparent: false,
+          emissiveIntensity: 0,
+        };
       case "glass":
-        return { roughness: 0.08, metalness: 0.1, opacity: 0.35, transparent: true, emissiveIntensity: 0 };
+        return {
+          roughness: 0.08,
+          metalness: 0.1,
+          opacity: 0.35,
+          transparent: true,
+          emissiveIntensity: 0,
+        };
       case "concrete":
-        return { roughness: 0.9, metalness: 0.02, opacity: 1, transparent: false, emissiveIntensity: 0 };
+        return {
+          roughness: 0.9,
+          metalness: 0.02,
+          opacity: 1,
+          transparent: false,
+          emissiveIntensity: 0,
+        };
       case "water":
-        return { roughness: 0.12, metalness: 0.05, opacity: 0.72, transparent: true, emissiveIntensity: 0 };
+        return {
+          roughness: 0.12,
+          metalness: 0.05,
+          opacity: 0.72,
+          transparent: true,
+          emissiveIntensity: 0,
+        };
       case "emissive":
-        return { roughness: 0.35, metalness: 0.1, opacity: 1, transparent: false, emissiveIntensity: 1.5 };
+        return {
+          roughness: 0.35,
+          metalness: 0.1,
+          opacity: 1,
+          transparent: false,
+          emissiveIntensity: 1.5,
+        };
       case "matte":
-        return { roughness: 0.85, metalness: 0.0, opacity: 1, transparent: false, emissiveIntensity: 0 };
+        return {
+          roughness: 0.85,
+          metalness: 0.0,
+          opacity: 1,
+          transparent: false,
+          emissiveIntensity: 0,
+        };
       default:
-        return { roughness: 0.5, metalness: 0.1, opacity: 1, transparent: false, emissiveIntensity: 0 };
+        return {
+          roughness: 0.5,
+          metalness: 0.1,
+          opacity: 1,
+          transparent: false,
+          emissiveIntensity: 0,
+        };
     }
   }
 

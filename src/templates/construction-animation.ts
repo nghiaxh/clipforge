@@ -30,7 +30,13 @@ export const constructionAnimationTemplate: TemplateDefinition<typeof ParamsSche
       metadata: { title: "Staged Building Construction", category: "engineering-visualization" },
       video: { width: p.width, height: p.height, fps: p.fps, durationSeconds: p.durationSeconds },
       seed: p.seed,
-      render: { quality: "standard", background: "#0f172a", toneMapping: "aces", exposure: 1.05, shadows: true },
+      render: {
+        quality: "standard",
+        background: "#0f172a",
+        toneMapping: "aces",
+        exposure: 1.05,
+        shadows: true,
+      },
       scenes: [
         {
           id: "main",
@@ -38,11 +44,28 @@ export const constructionAnimationTemplate: TemplateDefinition<typeof ParamsSche
           duration: p.durationSeconds,
           camera: { type: "perspective", fov: 40, position: [7.5, 5.2, 8.2], target: [0, 2.0, 0] },
           lights: [
-            { id: "hemi", type: "hemisphere", skyColor: "#e0f2fe", groundColor: "#1e293b", intensity: 0.9 },
-            { id: "sun", type: "directional", color: "#ffffff", intensity: 2.3, position: [8, 14, 10], castShadow: true },
+            {
+              id: "hemi",
+              type: "hemisphere",
+              skyColor: "#e0f2fe",
+              groundColor: "#1e293b",
+              intensity: 0.9,
+            },
+            {
+              id: "sun",
+              type: "directional",
+              color: "#ffffff",
+              intensity: 2.3,
+              position: [8, 14, 10],
+              castShadow: true,
+            },
           ],
           entities: [
-            { id: "terrain", component: "architecture.terrain-slice", props: { width: 10, depth: 8, height: 1.4 } },
+            {
+              id: "terrain",
+              component: "architecture.terrain-slice",
+              props: { width: 10, depth: 8, height: 1.4 },
+            },
             {
               id: "building",
               component: "architecture.staged-building",
@@ -61,8 +84,22 @@ export const constructionAnimationTemplate: TemplateDefinition<typeof ParamsSche
             },
           ],
           overlays: [
-            { id: "title", space: "screen", type: "title", startTime: 0, position: { x: "50%", y: "9%" }, props: { text: "Staged Structural Construction" } },
-            { id: "progress", space: "screen", type: "progress", startTime: 0, position: { x: "50%", y: "92%" }, props: {} },
+            {
+              id: "title",
+              space: "screen",
+              type: "title",
+              startTime: 0,
+              position: { x: "50%", y: "9%" },
+              props: { text: "Staged Structural Construction" },
+            },
+            {
+              id: "progress",
+              space: "screen",
+              type: "progress",
+              startTime: 0,
+              position: { x: "50%", y: "92%" },
+              props: {},
+            },
           ],
         },
       ],

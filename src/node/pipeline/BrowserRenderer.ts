@@ -41,7 +41,7 @@ export async function renderFramesInBrowser(
 
   const warnings: string[] = [];
   options.signal?.throwIfAborted();
-  const browser = options.browser ?? await launchBrowser(options.gpuBackend);
+  const browser = options.browser ?? (await launchBrowser(options.gpuBackend));
   let context: import("playwright").BrowserContext | undefined;
   const cancel = () => {
     void context?.close().catch((error) => console.error("Context cleanup failed", error));
@@ -61,7 +61,12 @@ export async function renderFramesInBrowser(
     // Enforce offline-only rendering: block any external network requests
     await page.route("**/*", (route) => {
       const url = route.request().url();
-      if (url.startsWith("http://127.0.0.1:") || url.startsWith("http://localhost:") || url.startsWith("data:") || url.startsWith("blob:")) {
+      if (
+        url.startsWith("http://127.0.0.1:") ||
+        url.startsWith("http://localhost:") ||
+        url.startsWith("data:") ||
+        url.startsWith("blob:")
+      ) {
         return route.continue();
       }
       warnings.push(`Blocked external network request during render: ${url}`);
@@ -70,14 +75,21 @@ export async function renderFramesInBrowser(
 
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
-    const hdri = options.scene.assets.find((asset) => asset.id === options.scene.render.hdriAssetId);
-    const hdriUrl = hdri && new URL("/clipforge-assets/" + hdri.ref.replace(/^\/+/, ""), options.serverUrl).href;
+    const hdri = options.scene.assets.find(
+      (asset) => asset.id === options.scene.render.hdriAssetId,
+    );
+    const hdriUrl =
+      hdri && new URL("/clipforge-assets/" + hdri.ref.replace(/^\/+/, ""), options.serverUrl).href;
     page.on("console", (msg) => {
       if (msg.type() === "warning" && msg.text().startsWith("ClipForge: ")) {
         warnings.push(msg.text());
       }
       if (msg.type() === "error") {
-        if (hdriUrl && msg.location().url === hdriUrl && msg.text().startsWith("Failed to load resource")) {
+        if (
+          hdriUrl &&
+          msg.location().url === hdriUrl &&
+          msg.text().startsWith("Failed to load resource")
+        ) {
           return;
         }
         pageErrors.push(msg.text());
@@ -109,7 +121,7 @@ export async function renderFramesInBrowser(
 
     const totalFrames = loadResult.totalFrames;
     let renderedFrames = 0;
-    let skippedResumedFrames = 0;
+    const skippedResumedFrames = 0;
     let totalFrameMs = 0;
 
     for (let i = 0; i < totalFrames; i++) {
