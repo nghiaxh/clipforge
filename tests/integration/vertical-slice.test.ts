@@ -16,6 +16,8 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
   it("renders a minimal JSON scene to a playable MP4", async () => {
     const raw = await fs.readFile(path.resolve("scenes/hello-cube.json"), "utf8");
     const scene = parseSceneDefinition(JSON.parse(raw));
+    scene.assets.push({ id: "studio", type: "hdri", ref: "missing.hdr" });
+    scene.render.hdriAssetId = "studio";
     scene.video.width = 320;
     scene.video.height = 180;
     scene.video.fps = 10;
@@ -32,6 +34,7 @@ describe("vertical slice (JSON -> MP4 + determinism)", () => {
         quality: "preview",
       });
 
+      expect(report.warnings.join(" ")).toContain("HDRI studio (missing.hdr)");
       expect(report.totalFrames).toBe(5);
       expect(report.renderedFrames).toBe(5);
 

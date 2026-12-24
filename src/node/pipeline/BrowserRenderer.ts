@@ -57,8 +57,16 @@ export async function renderFramesInBrowser(
 
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
+    const hdri = options.scene.assets.find((asset) => asset.id === options.scene.render.hdriAssetId);
+    const hdriUrl = hdri && new URL("/clipforge-assets/" + hdri.ref.replace(/^\/+/, ""), options.serverUrl).href;
     page.on("console", (msg) => {
+      if (msg.type() === "warning" && msg.text().startsWith("ClipForge: ")) {
+        warnings.push(msg.text());
+      }
       if (msg.type() === "error") {
+        if (hdriUrl && msg.location().url === hdriUrl && msg.text().startsWith("Failed to load resource")) {
+          return;
+        }
         pageErrors.push(msg.text());
       }
     });
