@@ -13,6 +13,24 @@ import { renderFramesInBrowser } from "../../src/node/pipeline/BrowserRenderer.j
 const execFileAsync = promisify(execFile);
 
 describe("vertical slice (JSON -> MP4 + determinism)", () => {
+  it("exports an overridden PNG sequence from the CLI", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "clipforge-cli-"));
+    try {
+      const output = path.join(dir, "frames");
+      const { stdout } = await execFileAsync(process.execPath, [
+        "dist/node/cli.js", "render", "scenes/hello-cube.json", "-o", output,
+        "--format", "sequence", "--width", "320", "--height", "180",
+        "--fps", "4", "--duration", "0.5", "--seed", "0", "-q", "preview",
+      ]);
+      expect(stdout).toContain("ETA");
+      expect((await fs.readdir(output)).sort()).toEqual(["frame_000000.png", "frame_000001.png"]);
+      const png = await fs.readFile(path.join(output, "frame_000000.png"));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([320, 180]);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("renders a minimal JSON scene to a playable MP4", async () => {
     const raw = await fs.readFile(path.resolve("scenes/hello-cube.json"), "utf8");
     const scene = parseSceneDefinition(JSON.parse(raw));

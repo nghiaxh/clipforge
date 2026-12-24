@@ -19,6 +19,7 @@ export interface RenderPipelineOptions {
   outputPath: string;
   quality?: QualityPreset;
   gpuBackend?: GpuBackendOption;
+  format?: "mp4" | "sequence";
   captionMode?: CaptionMode;
   keepFrames?: boolean;
   webRoot?: string;
@@ -64,38 +65,48 @@ export async function runRenderPipeline(options: RenderPipelineOptions): Promise
       signal: options.signal,
     });
 
-    const audioTracks: ResolvedAudioTrack[] = [];
-    if (scene.audio?.tracks.length) {
-      const assetManager = new AssetManager(assetsRoot);
-      try {
-        await assetManager.loadManifest();
-      } catch {
-        // Allow direct relative paths even if manifest.json is absent
+    options.signal?.throwIfAborted();
+    if (options.format === "sequence") {
+      await fs.mkdir(path.dirname(outputPath), { recursive: true });
+      await fs.mkdir(outputPath);
+      for (const name of await fs.readdir(framesDir)) {
+        options.signal?.throwIfAborted();
+        await fs.copyFile(path.join(framesDir, name), path.join(outputPath, name), fs.constants.COPYFILE_EXCL);
       }
-      for (const track of scene.audio.tracks) {
-        const assetRef = scene.assets.find((a) => a.id === track.assetId);
-        const ref = assetRef ? assetRef.ref : track.assetId;
-        audioTracks.push({
-          filePath: assetManager.resolveFilePath(ref),
-          startTime: track.startTime,
-          volume: track.volume,
-          fadeIn: track.fadeIn,
-          fadeOut: track.fadeOut,
-        });
+    } else {
+      const audioTracks: ResolvedAudioTrack[] = [];
+      if (scene.audio?.tracks.length) {
+        const assetManager = new AssetManager(assetsRoot);
+        try {
+          await assetManager.loadManifest();
+        } catch {
+          // Allow direct relative paths even if manifest.json is absent
+        }
+        for (const track of scene.audio.tracks) {
+          const assetRef = scene.assets.find((a) => a.id === track.assetId);
+          const ref = assetRef ? assetRef.ref : track.assetId;
+          audioTracks.push({
+            filePath: assetManager.resolveFilePath(ref),
+            startTime: track.startTime,
+            volume: track.volume,
+            fadeIn: track.fadeIn,
+            fadeOut: track.fadeOut,
+          });
+        }
       }
-    }
 
-    await encodeImageSequenceToMp4({
-      framesDir,
-      outputPath,
-      fps: scene.video.fps,
-      durationSeconds: scene.video.durationSeconds,
-      quality,
-      audioTracks,
-      captions: scene.captions,
-      captionMode: options.captionMode,
-      signal: options.signal,
-    });
+      await encodeImageSequenceToMp4({
+        framesDir,
+        outputPath,
+        fps: scene.video.fps,
+        durationSeconds: scene.video.durationSeconds,
+        quality,
+        audioTracks,
+        captions: scene.captions,
+        captionMode: options.captionMode,
+        signal: options.signal,
+      });
+    }
 
     const finishedAt = new Date();
     const report: RenderReport = {
