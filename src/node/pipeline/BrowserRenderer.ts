@@ -58,7 +58,7 @@ export async function renderFramesInBrowser(
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
     const hdri = options.scene.assets.find((asset) => asset.id === options.scene.render.hdriAssetId);
-    const hdriUrl = hdri && new URL("/assets/" + hdri.ref.replace(/^\/+/, ""), options.serverUrl).href;
+    const hdriUrl = hdri && new URL("/clipforge-assets/" + hdri.ref.replace(/^\/+/, ""), options.serverUrl).href;
     page.on("console", (msg) => {
       if (msg.type() === "warning" && msg.text().startsWith("ClipForge: ")) {
         warnings.push(msg.text());
