@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -10,7 +12,7 @@ export const AssetEntrySchema = z.object({
   author: z.string().min(1),
   sourceUrl: z.string().url().optional(),
   attribution: z.string().optional(),
-  sha256: z.string().optional(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
 
 export const AssetManifestSchema = z.object({
@@ -58,16 +60,26 @@ export class AssetManager {
     return resolved;
   }
 
-  async verifyAll(): Promise<{ ok: boolean; missing: string[] }> {
+  async verifyAll(): Promise<{ ok: boolean; missing: string[]; mismatches: string[] }> {
+    const mismatches: string[] = [];
     const missing: string[] = [];
     for (const entry of this.entries.values()) {
       const fullPath = this.resolveFilePath(entry.id);
       try {
-        await fs.access(fullPath);
-      } catch {
+        if (!entry.sha256) {
+          await fs.access(fullPath);
+          continue;
+        }
+        const hash = createHash("sha256");
+        for await (const chunk of createReadStream(fullPath)) hash.update(chunk);
+        if (hash.digest("hex") !== entry.sha256.toLowerCase()) {
+          mismatches.push(`${entry.id} (${entry.path})`);
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
         missing.push(`${entry.id} (${entry.path})`);
       }
     }
-    return { ok: missing.length === 0, missing };
+    return { ok: missing.length === 0 && mismatches.length === 0, missing, mismatches };
   }
 }
