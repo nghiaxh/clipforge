@@ -1,11 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { chromium } from "playwright";
+import { chromium, type Browser } from "playwright";
 import type { SceneDefinition } from "../../shared/schema/scene.schema.js";
 import type { GpuInfo, QualityPreset } from "../../shared/types/core.js";
 import { getChromiumLaunchArgs, type GpuBackendOption } from "./GpuDiagnostics.js";
 
 export interface BrowserRenderOptions {
+  browser?: Browser;
   serverUrl: string;
   scene: SceneDefinition;
   quality: QualityPreset;
@@ -24,25 +25,37 @@ export interface BrowserRenderResult {
   warnings: string[];
 }
 
+export function launchBrowser(backend: GpuBackendOption = "auto"): Promise<Browser> {
+  return chromium.launch({
+    headless: true,
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    args: getChromiumLaunchArgs(backend),
+  });
+}
+
 export async function renderFramesInBrowser(
   options: BrowserRenderOptions,
 ): Promise<BrowserRenderResult> {
   await fs.mkdir(options.framesDir, { recursive: true });
 
   const warnings: string[] = [];
-  const browser = await chromium.launch({
-    headless: true,
-    args: getChromiumLaunchArgs(options.gpuBackend ?? "auto"),
-  });
-
+  options.signal?.throwIfAborted();
+  const browser = options.browser ?? await launchBrowser(options.gpuBackend);
+  let context: import("playwright").BrowserContext | undefined;
+  const cancel = () => {
+    void context?.close().catch((error) => console.error("Context cleanup failed", error));
+  };
   try {
-    const context = await browser.newContext({
+    context = await browser.newContext({
       viewport: {
         width: options.scene.video.width,
         height: options.scene.video.height,
       },
       deviceScaleFactor: 1,
     });
+    options.signal?.addEventListener("abort", cancel, { once: true });
+    options.signal?.throwIfAborted();
     const page = await context.newPage();
 
     // Enforce offline-only rendering: block any external network requests
@@ -140,6 +153,8 @@ export async function renderFramesInBrowser(
       warnings,
     };
   } finally {
-    await browser.close();
+    options.signal?.removeEventListener("abort", cancel);
+    if (options.browser) await context?.close();
+    else await browser.close();
   }
 }

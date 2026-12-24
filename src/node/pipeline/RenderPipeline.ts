@@ -14,6 +14,7 @@ import type { GpuBackendOption } from "./GpuDiagnostics.js";
 import { AssetManager } from "../assets/AssetManager.js";
 
 export interface RenderPipelineOptions {
+  session?: { browser: import("playwright").Browser; server: Awaited<ReturnType<typeof startLocalServer>> };
   scene: SceneDefinition;
   outputPath: string;
   quality?: QualityPreset;
@@ -49,10 +50,11 @@ export async function runRenderPipeline(options: RenderPipelineOptions): Promise
   const framesDir = path.join(tmpRoot, "frames");
   const outputPath = path.resolve(options.outputPath);
 
-  const server = await startLocalServer({ webRoot, assetsRoot });
+  const server = options.session?.server ?? await startLocalServer({ webRoot, assetsRoot });
 
   try {
     const browserResult = await renderFramesInBrowser({
+      browser: options.session?.browser,
       serverUrl: server.url,
       scene,
       quality,
@@ -118,9 +120,12 @@ export async function runRenderPipeline(options: RenderPipelineOptions): Promise
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2), "utf8");
     return report;
   } finally {
-    await server.close();
-    if (!options.keepFrames) {
-      await fs.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+    try {
+      if (!options.session) await server.close();
+    } finally {
+      if (!options.keepFrames || options.signal?.aborted) {
+        await fs.rm(tmpRoot, { recursive: true, force: true });
+      }
     }
   }
 }
