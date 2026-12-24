@@ -11,7 +11,7 @@ import {
   type Effect,
 } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
-import { QUALITY_PRESETS } from "@shared/presets.js";
+import { QUALITY_PRESETS, renderSize } from "@shared/presets.js";
 import type { GpuInfo, QualityPreset } from "@shared/types/core.js";
 import type { SceneDefinition } from "@shared/schema/scene.schema.js";
 
@@ -45,7 +45,7 @@ export class RenderingEngine {
     this.quality = qualityOverride ?? sceneDef.render.quality;
     const preset = QUALITY_PRESETS[this.quality];
 
-    const { width, height } = sceneDef.video;
+    const { width, height } = renderSize(sceneDef.video.width, sceneDef.video.height, this.quality);
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.renderer.shadowMap.enabled = sceneDef.render.shadows && preset.shadows;
