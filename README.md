@@ -96,6 +96,8 @@ node dist/node/cli.js render scenes/hello-cube.json -o output/hello-cube.mp4 --q
 
 ## CLI Reference
 
+Use `clipforge --version` or `-v` for the installed version and `--help` for usage.
+
 ### `doctor`
 
 Checks Node.js, FFmpeg (`libx264` / `aac`), and Chromium WebGL2 support, and prints the detected GPU vendor, renderer, and backend.
@@ -137,6 +139,9 @@ Renders a scene JSON offline to MP4 (H.264 + AAC) or keeps the intermediate PNG 
 node dist/node/cli.js render <scene.json> [-o output.mp4] [--quality preview|standard|high|cinematic] [--gpu auto|d3d11|vulkan|egl|swiftshader] [--keep-frames]
 ```
 
+- Use `--width`, `--height`, `--fps`, `--duration` (seconds) and `--seed` for a draft. Shorter durations trim segments without retiming animations. Extra time shows the background.
+- `--format mp4|sequence` defaults to MP4. Sequence writes numbered PNGs to a new directory specified by `-o` (default `output/<scene-name>`), without audio or subtitles.
+- Render and batch accept `--caption-mode burn-in|soft|none` (default burn-in) and `--keep-frames`. Progress includes estimated seconds remaining for frame capture.
 - Default output: `output/<scene-name>.mp4`
 - Always writes a render report next to the output (`<output>.report.json`)
 - `--keep-frames` preserves the temporary PNG sequence under `.clipforge-tmp/`

@@ -3,11 +3,13 @@ import path from "node:path";
 import type { GpuBackendOption } from "../pipeline/GpuDiagnostics.js";
 import { launchBrowser } from "../pipeline/BrowserRenderer.js";
 import { startLocalServer } from "../pipeline/LocalServer.js";
-import { runRender, withCancellation } from "./render.js";
+import { type RenderCommandOptions, runRender, withCancellation } from "./render.js";
 
 export async function runBatch(options: {
   scenesDir: string;
   outDir?: string;
+  keepFrames?: boolean;
+  captionMode?: RenderCommandOptions["captionMode"];
   quality?: string;
   gpuBackend?: GpuBackendOption;
 }): Promise<number> {
@@ -36,6 +38,8 @@ export async function runBatch(options: {
           const code = await runRender({
             sceneFile: path.join(dir, file),
             outputPath: path.join(outDir, path.basename(file, ".json") + ".mp4"),
+            captionMode: options.captionMode,
+            keepFrames: options.keepFrames,
             quality: options.quality,
             gpuBackend: options.gpuBackend,
             session: { browser, server },
