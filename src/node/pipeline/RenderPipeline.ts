@@ -69,7 +69,10 @@ export async function runRenderPipeline(options: RenderPipelineOptions): Promise
     if (options.format === "sequence") {
       await fs.mkdir(path.dirname(outputPath), { recursive: true });
       await fs.mkdir(outputPath);
-      await fs.cp(framesDir, outputPath, { recursive: true, force: false, errorOnExist: true });
+      for (const name of await fs.readdir(framesDir)) {
+        options.signal?.throwIfAborted();
+        await fs.copyFile(path.join(framesDir, name), path.join(outputPath, name), fs.constants.COPYFILE_EXCL);
+      }
     } else {
       const audioTracks: ResolvedAudioTrack[] = [];
       if (scene.audio?.tracks.length) {
