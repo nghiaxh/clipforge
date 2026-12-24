@@ -1,7 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { GpuBackendOption } from "../pipeline/GpuDiagnostics.js";
-import { runRender } from "./render.js";
+import { launchBrowser } from "../pipeline/BrowserRenderer.js";
+import { startLocalServer } from "../pipeline/LocalServer.js";
+import { runRender, withCancellation } from "./render.js";
 
 export async function runBatch(options: {
   scenesDir: string;
@@ -20,23 +22,34 @@ export async function runBatch(options: {
   }
 
   console.log(`Batch rendering ${jsonFiles.length} scenes from ${dir} -> ${outDir}\n`);
-  let failed = 0;
-
-  for (const file of jsonFiles) {
-    const fullIn = path.join(dir, file);
-    const outName = `${path.basename(file, ".json")}.mp4`;
-    const fullOut = path.join(outDir, outName);
-    const code = await runRender({
-      sceneFile: fullIn,
-      outputPath: fullOut,
-      quality: options.quality,
-      gpuBackend: options.gpuBackend,
+  return withCancellation(async (signal) => {
+    const server = await startLocalServer({
+      webRoot: path.resolve("dist/web"),
+      assetsRoot: path.resolve("assets"),
     });
-    if (code !== 0) {
-      failed += 1;
+    try {
+      const browser = await launchBrowser(options.gpuBackend);
+      let succeeded = 0;
+      try {
+        for (const file of jsonFiles) {
+          if (signal.aborted) break;
+          const code = await runRender({
+            sceneFile: path.join(dir, file),
+            outputPath: path.join(outDir, path.basename(file, ".json") + ".mp4"),
+            quality: options.quality,
+            gpuBackend: options.gpuBackend,
+            session: { browser, server },
+            signal,
+          });
+          if (code === 0) succeeded++;
+        }
+      } finally {
+        await browser.close();
+      }
+      console.log(`Batch complete: ${succeeded}/${jsonFiles.length} succeeded.`);
+      return !signal.aborted && succeeded === jsonFiles.length ? 0 : 1;
+    } finally {
+      await server.close();
     }
-  }
-
-  console.log(`\nBatch complete: ${jsonFiles.length - failed}/${jsonFiles.length} succeeded.`);
-  return failed === 0 ? 0 : 1;
+  });
 }

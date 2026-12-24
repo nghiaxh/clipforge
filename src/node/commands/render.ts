@@ -2,11 +2,13 @@ import path from "node:path";
 import { ZodError } from "zod";
 import { formatZodError, QualityPresetSchema } from "../../shared/schema/scene.schema.js";
 import type { QualityPreset } from "../../shared/types/core.js";
-import { runRenderPipeline } from "../pipeline/RenderPipeline.js";
+import { runRenderPipeline, type RenderPipelineOptions } from "../pipeline/RenderPipeline.js";
 import type { GpuBackendOption } from "../pipeline/GpuDiagnostics.js";
 import { loadAndValidateSceneFile } from "./validate.js";
 
 export interface RenderCommandOptions {
+  session?: RenderPipelineOptions["session"];
+  signal?: AbortSignal;
   sceneFile: string;
   outputPath?: string;
   quality?: string;
@@ -14,7 +16,21 @@ export interface RenderCommandOptions {
   keepFrames?: boolean;
 }
 
+export async function withCancellation(run: (signal: AbortSignal) => Promise<number>): Promise<number> {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  process.on("SIGINT", cancel);
+  process.on("SIGTERM", cancel);
+  try {
+    return await run(controller.signal);
+  } finally {
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
+  }
+}
+
 export async function runRender(options: RenderCommandOptions): Promise<number> {
+  if (!options.signal) return withCancellation((signal) => runRender({ ...options, signal }));
   let scene;
   try {
     scene = await loadAndValidateSceneFile(options.sceneFile);
@@ -40,13 +56,6 @@ export async function runRender(options: RenderCommandOptions): Promise<number> 
   const baseName = path.basename(options.sceneFile, path.extname(options.sceneFile));
   const outputPath = options.outputPath ?? path.resolve("output", `${baseName}.mp4`);
 
-  const controller = new AbortController();
-  const onSigInt = () => {
-    console.log("\nCancellation requested, cleaning up...");
-    controller.abort();
-  };
-  process.once("SIGINT", onSigInt);
-
   try {
     console.log(`Rendering "${scene.metadata.title}" -> ${outputPath}`);
     const report = await runRenderPipeline({
@@ -55,7 +64,8 @@ export async function runRender(options: RenderCommandOptions): Promise<number> 
       quality,
       gpuBackend: options.gpuBackend,
       keepFrames: options.keepFrames,
-      signal: controller.signal,
+      signal: options.signal,
+      session: options.session,
       onProgress: (frameIndex, totalFrames, frameMs) => {
         const pct = Math.round(((frameIndex + 1) / totalFrames) * 100);
         if (frameIndex === 0 || (frameIndex + 1) % 10 === 0 || frameIndex + 1 === totalFrames) {
@@ -77,7 +87,5 @@ export async function runRender(options: RenderCommandOptions): Promise<number> 
   } catch (err) {
     console.error(`Render failed: ${err instanceof Error ? err.message : String(err)}`);
     return 1;
-  } finally {
-    process.off("SIGINT", onSigInt);
   }
 }
