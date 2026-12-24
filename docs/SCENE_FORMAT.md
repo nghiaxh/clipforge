@@ -51,7 +51,7 @@ Tài liệu tham chiếu cho `scene.json` schemaVersion `1.0`, đối chiếu v�
 | `shadows` | `true` | Bật/tắt shadow map |
 | `postprocessing.ao` | — | boolean (kết hợp preset) |
 | `postprocessing.bloom` | tắt | `enabled` (false), `intensity` 0–5 (0.4), `threshold` 0–5 (0.9) |
-| `postprocessing.dof` | tắt | **Dự phòng** — `enabled` (false), `focusDistance` (10), `aperture` (0.02); chưa áp dụng v0.1 |
+| `postprocessing.dof` | tắt | Dự phòng. Các preset chưa bật hiệu ứng này. |
 | `postprocessing.colorGrading` | — | `contrast` −1..1 (0), `saturation` −1..1 (0) |
 
 CLI `--quality` ghi đè `render.quality`.
@@ -88,6 +88,8 @@ CLI `--quality` ghi đè `render.quality`.
 | `transparent` | theo preset | boolean |
 | `emissive`, `emissiveIntensity` | — | Màu phát sáng và cường độ |
 | `wireframe` | `false` | boolean |
+
+Canvas WebGL và composer dùng hệ số theo chiều rộng và chiều cao. Preview dùng 0.5, standard và high dùng 1, cinematic dùng 1.25. High dùng SMAA cao hơn standard và có AO nửa độ phân giải. Trình duyệt co giãn canvas về kích thước video trước khi chụp PNG. Overlay giữ nguyên độ phân giải đầu ra.
 
 ## 4. `scenes[]` (scene segment)
 

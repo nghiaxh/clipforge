@@ -1,18 +1,13 @@
 import type { QualityPreset } from "./types/core.js";
 
 export interface QualityPresetConfig {
-  /**
-   * Planned internal render scale. The v0.1 renderer always renders at the
-   * configured video width/height with pixel ratio 1.
-   */
+  /** Internal canvas scale. The viewport stays at the requested output size. */
   resolutionScale: number;
   shadows: boolean;
   shadowMapSize: number;
   antialiasing: "none" | "smaa-low" | "smaa-high" | "smaa-ultra";
   ao: "none" | "half" | "full";
   bloom: boolean;
-  /** Reserved: depth of field is not yet wired into the post-processing composer. */
-  dof: boolean;
   colorGrading: boolean;
   ffmpegCrf: number;
   ffmpegPreset: "veryfast" | "medium" | "slow";
@@ -26,7 +21,6 @@ export const QUALITY_PRESETS: Record<QualityPreset, QualityPresetConfig> = {
     antialiasing: "none",
     ao: "none",
     bloom: false,
-    dof: false,
     colorGrading: false,
     ffmpegCrf: 26,
     ffmpegPreset: "veryfast",
@@ -38,7 +32,6 @@ export const QUALITY_PRESETS: Record<QualityPreset, QualityPresetConfig> = {
     antialiasing: "smaa-low",
     ao: "none",
     bloom: false,
-    dof: false,
     colorGrading: true,
     ffmpegCrf: 20,
     ffmpegPreset: "medium",
@@ -50,7 +43,6 @@ export const QUALITY_PRESETS: Record<QualityPreset, QualityPresetConfig> = {
     antialiasing: "smaa-high",
     ao: "half",
     bloom: true,
-    dof: false,
     colorGrading: true,
     ffmpegCrf: 17,
     ffmpegPreset: "slow",
@@ -62,9 +54,13 @@ export const QUALITY_PRESETS: Record<QualityPreset, QualityPresetConfig> = {
     antialiasing: "smaa-ultra",
     ao: "full",
     bloom: true,
-    dof: true,
     colorGrading: true,
     ffmpegCrf: 14,
     ffmpegPreset: "slow",
   },
 };
+
+export function renderSize(width: number, height: number, quality: QualityPreset) {
+  const scale = QUALITY_PRESETS[quality].resolutionScale;
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
