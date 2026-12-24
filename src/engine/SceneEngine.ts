@@ -43,9 +43,8 @@ export class SceneEngine {
     rawScene: SceneDefinition,
     options?: { quality?: QualityPreset },
   ): Promise<{ totalFrames: number; shaderCompileMs: number; gpuInfo: GpuInfo }> {
-    this.disposeScene();
-
     const sceneDef = parseSceneDefinition(rawScene);
+    this.disposeScene();
     this.sceneDef = sceneDef;
     this.totalFrames = Math.max(1, Math.round(sceneDef.video.durationSeconds * sceneDef.video.fps));
 

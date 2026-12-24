@@ -1,6 +1,7 @@
 import type { SceneEngine } from "@engine/SceneEngine.js";
 import type { QualityPreset } from "@shared/types/core.js";
-import type { SceneDefinition } from "@shared/schema/scene.schema.js";
+import { ZodError } from "zod";
+import { formatZodError, type SceneDefinition } from "@shared/schema/scene.schema.js";
 import { getTemplateRegistry } from "@templates/registry.js";
 
 export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
@@ -42,6 +43,7 @@ export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
       <textarea id="cf-json" class="cf-textarea"></textarea>
     </label>
     <button id="cf-apply" class="cf-btn">Apply JSON</button>
+    <div role="alert" class="cf-stats"></div>
     <div id="cf-stats" class="cf-stats">Loading...</div>
   `;
 
@@ -68,14 +70,44 @@ export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
       `Geo: ${stats.geometries} | Tex: ${stats.textures}`;
   }
 
-  async function loadScene(scene: SceneDefinition): Promise<void> {
-    currentScene = scene;
-    jsonArea.value = JSON.stringify(scene, null, 2);
-    const quality = qualitySelect.value as QualityPreset;
-    const info = await engine.loadScene(scene, { quality });
-    totalFrames = info.totalFrames;
-    scrubber.max = String(Math.max(0, totalFrames - 1));
-    await renderAt(0);
+  const errorEl = root.querySelector<HTMLElement>('[role="alert"]')!;
+  let lastQuality = qualitySelect.value;
+
+  function showError(error: unknown): void {
+    playing = false;
+    playBtn.textContent = "Play";
+    errorEl.textContent = error instanceof ZodError ? formatZodError(error) : String(error);
+  }
+
+  async function loadScene(build: () => SceneDefinition): Promise<void> {
+    playing = false;
+    playBtn.textContent = "Play";
+    const controls = [templateSelect, qualitySelect, applyBtn, playBtn, prevBtn, nextBtn, scrubber];
+    for (const control of controls) control.disabled = true;
+    try {
+      const scene = build();
+      const quality = qualitySelect.value as QualityPreset;
+      const info = await engine.loadScene(scene, { quality });
+      totalFrames = info.totalFrames;
+      scrubber.max = String(totalFrames - 1);
+      await renderAt(0);
+      currentScene = scene;
+      lastQuality = quality;
+      jsonArea.value = JSON.stringify(scene, null, 2);
+      errorEl.textContent = "";
+    } catch (error) {
+      showError(error);
+      qualitySelect.value = lastQuality;
+      if (currentScene && !(error instanceof SyntaxError)) {
+        const frame = currentFrame;
+        const info = await engine.loadScene(currentScene, { quality: lastQuality as QualityPreset });
+        totalFrames = info.totalFrames;
+        scrubber.max = String(totalFrames - 1);
+        await renderAt(frame);
+      }
+    } finally {
+      for (const control of controls) control.disabled = false;
+    }
   }
 
   function tick(): void {
@@ -84,7 +116,7 @@ export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
       if (playing) {
         rafId = requestAnimationFrame(tick);
       }
-    });
+    }).catch(showError);
   }
 
   playBtn.addEventListener("click", () => {
@@ -100,45 +132,41 @@ export function mountPreviewUI(root: HTMLElement, engine: SceneEngine): void {
   prevBtn.addEventListener("click", () => {
     playing = false;
     playBtn.textContent = "Play";
-    void renderAt(currentFrame - 1);
+    void renderAt(currentFrame - 1).catch(showError);
   });
 
   nextBtn.addEventListener("click", () => {
     playing = false;
     playBtn.textContent = "Play";
-    void renderAt(currentFrame + 1);
+    void renderAt(currentFrame + 1).catch(showError);
   });
 
   scrubber.addEventListener("input", () => {
     playing = false;
     playBtn.textContent = "Play";
-    void renderAt(Number(scrubber.value));
+    void renderAt(Number(scrubber.value)).catch(showError);
   });
 
   templateSelect.addEventListener("change", () => {
     const tpl = registry.get(templateSelect.value);
     if (tpl) {
-      void loadScene(tpl.buildScene(tpl.defaultParams));
+      void loadScene(() => tpl.buildScene(tpl.defaultParams)).catch(showError);
     }
   });
 
   qualitySelect.addEventListener("change", () => {
     if (currentScene) {
-      void loadScene(currentScene);
+      const scene = currentScene;
+      void loadScene(() => scene).catch(showError);
     }
   });
 
   applyBtn.addEventListener("click", () => {
-    try {
-      const parsed = JSON.parse(jsonArea.value) as SceneDefinition;
-      void loadScene(parsed);
-    } catch (err) {
-      statsEl.textContent = `JSON Error: ${err instanceof Error ? err.message : String(err)}`;
-    }
+    void loadScene(() => JSON.parse(jsonArea.value)).catch(showError);
   });
 
   const first = templates[0];
   if (first) {
-    void loadScene(first.buildScene(first.defaultParams));
+    void loadScene(() => first.buildScene(first.defaultParams)).catch(showError);
   }
 }
