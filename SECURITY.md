@@ -4,19 +4,28 @@
 
 | Version | Supported |
 | :--- | :---: |
-| 0.2.x | Yes |
-| < 0.2.0 | No |
+| 0.1.x | Yes |
 
 ## Reporting a Vulnerability
 
-ClipForge parses local `project.json` storyboards and invokes local subprocesses (Blender, FFmpeg, and optional custom TTS commands). If you discover a security vulnerability — such as command injection when constructing FFmpeg/Blender/TTS arguments, unsafe path traversal outside project/cache directories, or unintended code execution from `project.json` data — please report it privately rather than opening a public issue.
+Please report vulnerabilities privately. Do not open a public issue.
 
-- Open a private security advisory on GitHub (`Security` -> `Report a vulnerability`) or contact the repository owner (`nghiaxh`).
-- Include reproduction steps, affected version or commit SHA, and potential impact.
-- Please allow reasonable time for verification and remediation before public disclosure.
+- Use GitHub private vulnerability reporting (`Security` -> `Report a vulnerability`), or contact the maintainer (`nghiaxh`).
+- Include the affected version or commit SHA, reproduction steps, and expected impact.
+- You can expect an initial response within 7 days. Please allow time for a fix before public disclosure.
 
-## Scope & Trust Boundaries
+Relevant classes of issues include command injection in FFmpeg, Blender, or TTS arguments, path traversal outside project or cache directories, and code execution triggered by `project.json` data.
 
-- **`project.json` is data-only**: Schema v3.0 JSON files are validated via Pydantic (`clipforge/schema.py`) and must never trigger arbitrary code execution on their own.
-- **`projects/<slug>/assets.py` executes Python inside Blender**: Custom `assets.py` files are Python scripts executed directly by Blender's bundled Python interpreter during `preview-assets` and `render`. Only run `assets.py` from trusted sources, just like any other Python script.
-- **Environment command overrides**: `CLIPFORGE_BLENDER_PATH`, `CLIPFORGE_FFMPEG_PATH`, and `CLIPFORGE_TTS_CMD` are operator-controlled environment variables intended for local binary configuration; do not expose them to untrusted external input.
+## Trust Boundaries
+
+- **`project.json` is data only.** Files are validated with Pydantic (`clipforge/schema.py`) and must never execute code.
+- **`projects/<slug>/assets.py` is code.** It runs inside Blender's bundled Python during `preview-assets` and `render`. Only run `assets.py` files from trusted sources.
+- **Environment overrides are operator controlled.** `CLIPFORGE_BLENDER_PATH`, `CLIPFORGE_FFMPEG_PATH`, and `CLIPFORGE_TTS_CMD` configure local binaries. Never populate them from untrusted input.
+
+## Dependency Advisories
+
+| Advisory | Package | Status |
+| :--- | :--- | :--- |
+| [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) | `pillow <= 13.0.0` (`ImageMath`) | Not affected. ClipForge does not use `PIL.ImageMath`, and Ruff bans the import (`TID251`). Upgrade once a patched Pillow release ships. |
+
+Dependencies are pinned in `uv.lock` and monitored by Dependabot.

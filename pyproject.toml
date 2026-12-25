@@ -1,6 +1,6 @@
 [project]
 name = "clipforge"
-version = "0.2.0"
+version = "0.1.0"
 description = "Agent-first Python 3D YouTube Shorts engine powered by Blender, VieNeu-TTS, Pillow, and FFmpeg."
 readme = "README.md"
 license = { text = "MIT" }
@@ -50,7 +50,10 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"PIL.ImageMath".msg = "GHSA-rr9w-vmjp-9cg9: Pillow ImageMath has no patched release yet."
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
