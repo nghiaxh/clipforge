@@ -2,9 +2,9 @@
 
 Tài liệu theo dõi trạng thái thực tế của mã nguồn ClipForge Python và các cột mốc tiếp theo cho hệ thống sản xuất YouTube Shorts 3D tự động bởi Agent.
 
-## 1. Đã hoàn thành trong v0.2.0 (2026-12-26)
+## 1. Đã hoàn thành trong v0.1.0 (2026-12-26)
 
-Toàn bộ 4 giai đoạn cốt lõi để chuyển đổi từ bản mẫu TypeScript v0.1.0 sang engine Python + Blender 5.x + VieNeu-TTS cho YouTube Shorts đã hoàn tất:
+Bản phát hành đầu tiên hoàn tất 4 giai đoạn cốt lõi của engine Python + Blender 5.x + VieNeu-TTS cho YouTube Shorts:
 
 ### Giai đoạn 1: `vieneu` Python SDK, Phụ đề `.ass` 1-3 từ & Audio Mixer
 - [x] Tích hợp gói `vieneu` v3 Turbo (`clipforge/tts/vieneu.py`) với 25 giọng đọc vùng miền, giữ singleton instance xuyên suốt các beat, cache WAV theo SHA-256, co giãn tốc độ bằng `librosa` và giữ chế độ `mock` cho CI/unit tests.
@@ -31,7 +31,7 @@ Toàn bộ 4 giai đoạn cốt lõi để chuyển đổi từ bản mẫu Type
 
 ---
 
-## 2. Định hướng tiếp theo (v0.3+)
+## 2. Định hướng tiếp theo (v0.2+)
 
 - **Đồng bộ phụ đề mức từ chính xác hơn (Forced Alignment / VAD)**: Đo mốc thời gian từng từ trực tiếp từ biên độ sóng âm WAV của `vieneu` thay vì nội suy theo độ dài âm tiết.
 - **Mở rộng kho Stage Kits & Generators**: Thêm các kit phổ biến cho Shorts giải thích khoa học/cơ khí/đời sống (mặt cắt nhà ở, đường ống đô thị, cơ thể/tế bào, xưởng cơ khí nhỏ).

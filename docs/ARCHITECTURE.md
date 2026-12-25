@@ -1,6 +1,6 @@
 # Kiến trúc ClipForge (YouTube Shorts 3D Engine)
 
-Tài liệu mô tả kiến trúc ClipForge thế hệ Python (v0.2.0): hệ thống tạo video YouTube Shorts 3D (`1080x1920`) theo hướng **Agent-First**, tự sinh tài nguyên 3D bằng code trên **Blender 5.x**, tổng hợp giọng đọc tiếng Việt bằng **`vieneu` Python SDK** và ghép hậu kỳ bằng **Pillow + FFmpeg**.
+Tài liệu mô tả kiến trúc ClipForge thế hệ Python (v0.1.0): hệ thống tạo video YouTube Shorts 3D (`1080x1920`) theo hướng **Agent-First**, tự sinh tài nguyên 3D bằng code trên **Blender 5.x**, tổng hợp giọng đọc tiếng Việt bằng **`vieneu` Python SDK** và ghép hậu kỳ bằng **Pillow + FFmpeg**.
 
 ## 1. Luồng hoạt động tổng thể
 

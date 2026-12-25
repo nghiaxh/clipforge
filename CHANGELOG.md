@@ -5,7 +5,9 @@ All notable changes to ClipForge are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0] - 2026-12-26
+## [0.1.0] - 2026-12-26
+
+First public release of the Python + Blender + VieNeu-TTS engine.
 
 ### Added
 
@@ -23,25 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Autonomous Shorts production workflow skill in `.agents/skills/clipforge-shorts/SKILL.md`.
   - `pytest` + `ruff` test and quality suite (`tests/test_core.py`, `tests/test_captions.py`, `tests/test_overlays.py`, `tests/test_schema_v3.py`) and updated GitHub Actions CI for Ubuntu and Windows.
 
-### Changed
+### Security
 
-- Rewrote `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, GitHub issue/PR templates, and `docs/` (`ARCHITECTURE.md`, `SCENE_FORMAT.md`, `TESTING.md`, `ROADMAP.md`) for the Python + Blender + `vieneu` architecture.
-- Expanded local procedural asset bundle under `assets/` (GLB models, HDRIs, audio tracks/SFX, and PBR texture sets tracked in `assets/manifest.json`).
+- Configured UTF-8 stdout/stderr in the CLI so Vietnamese output never fails on legacy Windows code pages.
+- Banned `PIL.ImageMath` imports via Ruff to stay unaffected by GHSA-rr9w-vmjp-9cg9 until Pillow ships a fix.
 
-### Removed
-
-- Legacy TypeScript, Three.js, GSAP, Vite browser preview, and Playwright Chromium capture codebase (`src/`, `scripts/`, `examples/`, `package.json`), replaced by headless Blender 5.x rendering and Python CLI workflows.
-
-## [0.1.0] - 2026-12-22
-
-### Added
-
-- Core scene engine with Zod v1.0 schema validation, deterministic GSAP timeline, seeded PRNG, and resource tracking.
-- Three.js renderer with HDRI, shadows, tone mapping, SMAA, N8AO ambient occlusion, bloom, and color grading.
-- Component registry with 12 built-in components (GLB, tube path, cutaway house, terrain slice, staged building, ground grid, rain field, flow particles, water level, exploded assembly, 3D bar chart, solar system).
-- 8 built-in templates with 16:9 and 9:16 presets.
-- Offline render pipeline: local HTTP server, Playwright Chromium frame capture, FFmpeg H.264/AAC encoding, multi-track audio mixing, SRT captions (burn-in/soft), and JSON render reports.
-- CLI commands: `doctor`, `templates`, `validate`, `preview`, `render`, `batch`.
-- Minimal browser preview UI with template/quality selection, play/pause, frame stepping, scrubber, JSON editing, and render stats.
-- Procedurally generated local sample assets (GLB model, studio HDRI, ambient audio) with manifest metadata.
-- Vitest unit and integration test suites covering schema, PRNG, FFmpeg args, templates, render determinism, and template smoke rendering.
+[0.1.0]: https://github.com/nghiaxh/clipforge/releases/tag/v0.1.0

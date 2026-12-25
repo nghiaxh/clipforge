@@ -67,6 +67,14 @@ uv run clipforge render projects/demo.json --output output/demo.mp4
 | `clipforge tts <project.json>` | Synthesize WAV clips and generate `.ass` + `.srt` subtitles |
 | `clipforge render <project.json>` | Render full MP4 (`--draft`, `--beat <id>`, `--blend-only`, `--tts-mode auto\|vieneu\|mock`) |
 
+## Configuration
+
+| Variable | Purpose |
+| :--- | :--- |
+| `CLIPFORGE_BLENDER_PATH` | Path to the Blender 5.x executable |
+| `CLIPFORGE_FFMPEG_PATH` | Path to the FFmpeg executable |
+| `CLIPFORGE_TTS_CMD` | Custom TTS command that replaces the built-in `vieneu` adapter |
+
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): System architecture and 5-step Agent-First pipeline
@@ -76,3 +84,8 @@ uv run clipforge render projects/demo.json --output output/demo.mp4
 - [`.agents/skills/clipforge-shorts/SKILL.md`](.agents/skills/clipforge-shorts/SKILL.md): Agent skill for autonomous Shorts creation
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): Development workflow, generator guidelines, and PR checklist
 - [`CHANGELOG.md`](CHANGELOG.md): Release history
+- [`SECURITY.md`](SECURITY.md): Vulnerability reporting and trust boundaries
+
+## License
+
+Released under the [MIT License](LICENSE).
