@@ -15,9 +15,14 @@ export type ComponentCategory =
   | "cameras"
   | "lighting";
 
+export interface TextureLoadOptions {
+  colorSpace?: "srgb" | "linear";
+  wrap?: boolean;
+}
+
 export interface ComponentAssetLoader {
   loadGlb(refPath: string): Promise<THREE.Group>;
-  loadTexture(refPath: string): Promise<THREE.Texture>;
+  loadTexture(refPath: string, options?: TextureLoadOptions): Promise<THREE.Texture>;
   loadHdri(refPath: string): Promise<THREE.Texture>;
 }
 

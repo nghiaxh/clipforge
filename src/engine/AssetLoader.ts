@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
-import type { ComponentAssetLoader } from "@shared/types/component.js";
+import type { ComponentAssetLoader, TextureLoadOptions } from "@shared/types/component.js";
 import type { ResourceTracker } from "./ResourceTracker.js";
 
 export class AssetLoader implements ComponentAssetLoader {
@@ -45,14 +45,21 @@ export class AssetLoader implements ComponentAssetLoader {
     return gltf.scene.clone(true);
   }
 
-  async loadTexture(refPath: string): Promise<THREE.Texture> {
-    const cached = this.textureCache.get(refPath);
+  async loadTexture(refPath: string, options?: TextureLoadOptions): Promise<THREE.Texture> {
+    const colorSpace = options?.colorSpace ?? "srgb";
+    const wrap = options?.wrap ?? false;
+    const cacheKey = `${refPath}|${colorSpace}|${wrap ? "wrap" : "clamp"}`;
+    const cached = this.textureCache.get(cacheKey);
     if (cached) return cached;
     const url = this.resolveUrl(refPath);
     const tex = await this.textureLoader.loadAsync(url);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.colorSpace = colorSpace === "linear" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    if (wrap) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+    }
     this.tracker.track(tex);
-    this.textureCache.set(refPath, tex);
+    this.textureCache.set(cacheKey, tex);
     return tex;
   }
 

@@ -8,7 +8,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "9bedee85f61ba482f8243043472e6ad8713f77b8ae5179cd94f0ac5de54ad744"
+      "sha256": "288caf2e4ee566f0b4d709b96452a6b2d8a850a640d544f2a0e9f7d59843cca4"
     },
     {
       "id": "product-camera",
@@ -17,7 +17,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "2e5a87f62138653de7c6f22d04813539b1b86ebf744564643bc1fc2df340ca79"
+      "sha256": "1724953cdee62e88beb59a9fb4c07fc0e5d2288a0eb67bd681ce7d769a1a58d7"
     },
     {
       "id": "product-lamp",
@@ -26,7 +26,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "032c9dab5ff19d3fc4c56677b89ef8a5fe7f1a5696e68fd1855bf5af3f7ceecd"
+      "sha256": "19bea7e798b900a2c48ce8063f25e7183e40371528ab9e47a521bd8affcc7e7e"
     },
     {
       "id": "furniture-table",
@@ -35,7 +35,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "989b616346fb429cd03471f3dd03a2bfafd0f1c2e533a680d9cca74f2353266e"
+      "sha256": "f530e9cd156b326b2ccaf7fb3208dbaa7b718f5e4059e77d4ae182ddfc68142e"
     },
     {
       "id": "furniture-chair",
@@ -44,7 +44,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "901458ae9e3e1cf3242319ab102e69e53f38f2bfc7d5e01492ac7f9adfdac852"
+      "sha256": "daa3ebcb3e1f61842de324fdb84680b7789abbc51520d9d25e32a2ea8d5c6738"
     },
     {
       "id": "mechanical-gear",
@@ -53,7 +53,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "88f37f65462f6bddb0b9727ac6b850b2b3d54707c80b7a05a26915b73dc6aa85"
+      "sha256": "fe57745fb2fb1a2b0c513788948284dd4d5cc9e48584710517321110442311ea"
     },
     {
       "id": "studio-soft",
@@ -62,7 +62,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "7e92db878cdedf5e9481e06bc5ec8dac57984f3b2c6e139eeef10f6039294fd5"
+      "sha256": "9016950ecba27b2cc47287250dbd83118655e2f3dcbfd7416a628df3e8615ebe"
     },
     {
       "id": "studio-warm",
@@ -71,7 +71,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "558e7e1964c07577a74960c7a3c446a522398efa1332976737d507a7c2a4f892"
+      "sha256": "cc28257473f29456eccc0b22a52cec2827b41fc3b210544bd2196f9eb83af693"
     },
     {
       "id": "sunset-sky",
@@ -80,7 +80,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "6d55465f4bf3dd8f41e27ff77145e61f671dc852585e9b18832ae75bedcb2bf2"
+      "sha256": "3d10d86e93eeed0549940530ffa540d7a35efd62f18210308b0c5a7071b1b8f4"
     },
     {
       "id": "night-city",
@@ -89,7 +89,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "68ad71d4d1205f8681c0f6defc287a668b7249e7d700fe1c7b14a61b33ef72f3"
+      "sha256": "1a5a2a3b6de8275a957bd00a35c63e09220e30c902904c2d3eae04ce563d8a16"
     },
     {
       "id": "overcast-day",
@@ -98,7 +98,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "959312424a598107482bc98b709ddd45e58749d8ec9920991ff2daf5e40740cd"
+      "sha256": "ad47cd6fd5701d6f7b5dd111f90d863d470111698030a051d398ab1f742fae36"
     },
     {
       "id": "ambient-bed",
@@ -107,7 +107,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "68cdcfc54c6bf6916dac87a6b58ad4d23f454761dd4fb06720b176c15dedb0e1"
+      "sha256": "bdb01805590c3a0a1a15141d86e0266edb423dd8f010da641da9e5716f336466"
     },
     {
       "id": "ambient-warm",
@@ -116,7 +116,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "4a338ad6e7c26597fa3f885f8874985313457f16708c37a18d6ffdd879ca5d75"
+      "sha256": "8d0291911c5bb116e0bbcf282989eafd536608818cf02c1a16b873b63fa11bb1"
     },
     {
       "id": "ambient-deep",
@@ -125,7 +125,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "766b418c6061612e1b06cc4d4c42b1297af696b6b55baec216c9c9fe1d6f4724"
+      "sha256": "a6849881e62715ebcaa44603a1e93544137431f51d95a9fa67b06a6358342564"
     },
     {
       "id": "chime-notify",
@@ -134,7 +134,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "39d66030e029589b42f80c985792c7d622d019d8c5539998958480255b7702b0"
+      "sha256": "c9115bf791fe01cb64c1723d5bfbb07f8ca9447575657fde35b4b6a95d5d8060"
     },
     {
       "id": "impact-cinematic",
@@ -143,7 +143,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "4ac70449bea74eb3a1895d577129cdab568ef25462ac2b031b43ab0e9e75b4ad"
+      "sha256": "d7929e0a6f90d103922eea031fa086667d2c27896d43afa619ddb47ad7513325"
     },
     {
       "id": "whoosh-transition",
@@ -152,7 +152,7 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "81ea40a6b6fc67424f6e9b504a41dc5b42501b57b2a2e362f9a8506e5da42505"
+      "sha256": "751ce0e9822915ee204106bb35968db813e9583d40898cc8e27444e3204aeecc"
     },
     {
       "id": "grid-panel",
@@ -161,7 +161,25 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "cea7e104899b181cee4094a475aa6751f946240c547576c2a2d905ae04c7f733"
+      "sha256": "dccf83453559b7a9760b8d0fa9d72227f5f22087d90edf0674e4a962e4c59d8a"
+    },
+    {
+      "id": "grid-panel-normal",
+      "type": "texture",
+      "path": "textures/grid-panel-normal.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "b6f35fc053f769c8a8df023f7aebaad19363e8829f42da22512b20f393647b66"
+    },
+    {
+      "id": "grid-panel-roughness",
+      "type": "texture",
+      "path": "textures/grid-panel-roughness.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "fb27f668400f453eb03732d4ae7de4d74a39316a6c758d3e8d47d7a140694935"
     },
     {
       "id": "brushed-metal",
@@ -170,7 +188,79 @@
       "license": "CC0-1.0",
       "author": "ClipForge Procedural Generator",
       "attribution": "Generated locally by scripts/generate-assets.ts",
-      "sha256": "6ca0b42c562cc13cfa0ec3934d8b9ab46c0b21b45327f68f7b5c49ff15c2f0d0"
+      "sha256": "116734237b01f0ce899d1880a6f615b7ba3dbf8c024e5e69dc5afaa8e49d7bb9"
+    },
+    {
+      "id": "brushed-metal-normal",
+      "type": "texture",
+      "path": "textures/brushed-metal-normal.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "20cf642849307d78778f87d6a492947dc506d93aa07dc4f871ca116eada55ed5"
+    },
+    {
+      "id": "brushed-metal-roughness",
+      "type": "texture",
+      "path": "textures/brushed-metal-roughness.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "e050734ff29e34f39ce319ba6f9d255efd5aff2ba24085907651364ba97fb6cd"
+    },
+    {
+      "id": "wood-grain",
+      "type": "texture",
+      "path": "textures/wood-grain.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "5fe68548102d41b71f5e1f2e00909b02ec8a01703912ac6a534df5672eaf59a7"
+    },
+    {
+      "id": "wood-grain-normal",
+      "type": "texture",
+      "path": "textures/wood-grain-normal.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "7492dca1b0869be30310f754260ce6a17620f8a66d26843038026aeae5db2688"
+    },
+    {
+      "id": "wood-grain-roughness",
+      "type": "texture",
+      "path": "textures/wood-grain-roughness.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "91fde3a1966202307318b898a05fae9c0f55791400ee17da94c4032a2b84df2d"
+    },
+    {
+      "id": "concrete-matte",
+      "type": "texture",
+      "path": "textures/concrete-matte.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "b89e5686925211d95d0695a6f4a2de799418ebce224d4079a891e5f9dc162a99"
+    },
+    {
+      "id": "concrete-matte-normal",
+      "type": "texture",
+      "path": "textures/concrete-matte-normal.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "30d4bf5cc3339332f31c1deba9edb43e53d32959a6403dab105361c58b99ee48"
+    },
+    {
+      "id": "concrete-matte-roughness",
+      "type": "texture",
+      "path": "textures/concrete-matte-roughness.png",
+      "license": "CC0-1.0",
+      "author": "ClipForge Procedural Generator",
+      "attribution": "Generated locally by scripts/generate-assets.ts",
+      "sha256": "74abaf73f53a2edd8798d3663464747ab37f9aebc614161588898372996b7ada"
     }
   ]
 }
