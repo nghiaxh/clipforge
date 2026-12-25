@@ -1,0 +1,132 @@
+{
+  "schema_version": "2.0",
+  "title": "ClipForge Python Demo",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "quality": "preview",
+    "background": "#0f172a"
+  },
+  "audio": {
+    "caption_mode": "burn-in"
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "narration": {
+        "text": "Chào mừng đến với ClipForge phiên bản Python kết hợp Blender và VieNeu TTS.",
+        "voice": "default",
+        "speed": 1.0,
+        "pause_after": 0.4
+      },
+      "visual": {
+        "camera": {
+          "start_location": [
+            0.0,
+            -7.0,
+            2.5
+          ],
+          "end_location": [
+            2.0,
+            -6.0,
+            3.0
+          ],
+          "target": [
+            0.0,
+            0.0,
+            0.8
+          ]
+        },
+        "objects": [
+          {
+            "id": "hero_cube",
+            "type": "cube",
+            "color": "#38bdf8",
+            "location": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "spin_speed": 1.2,
+            "metallic": 0.4,
+            "roughness": 0.25
+          },
+          {
+            "id": "floor",
+            "type": "plane",
+            "color": "#1e293b",
+            "location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "showcase",
+      "narration": {
+        "text": "Mỗi cảnh được tự động đồng bộ thời lượng theo giọng đọc và xuất phụ đề chuẩn xác.",
+        "voice": "default",
+        "speed": 1.0,
+        "pause_after": 0.5
+      },
+      "visual": {
+        "camera": {
+          "start_location": [
+            -4.0,
+            -5.5,
+            2.5
+          ],
+          "end_location": [
+            4.0,
+            -5.5,
+            2.5
+          ],
+          "target": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "objects": [
+          {
+            "id": "orb",
+            "type": "sphere",
+            "color": "#f59e0b",
+            "location": [
+              -1.4,
+              0.0,
+              1.0
+            ],
+            "metallic": 0.6,
+            "roughness": 0.2
+          },
+          {
+            "id": "ring",
+            "type": "torus",
+            "color": "#22c55e",
+            "location": [
+              1.4,
+              0.0,
+              1.0
+            ],
+            "spin_speed": 2.0
+          },
+          {
+            "id": "floor2",
+            "type": "plane",
+            "color": "#1e293b",
+            "location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
