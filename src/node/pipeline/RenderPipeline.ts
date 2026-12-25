@@ -49,6 +49,29 @@ export async function runRenderPipeline(options: RenderPipelineOptions): Promise
     );
   }
 
+  const manifestPath = path.join(assetsRoot, "manifest.json");
+  let hasManifest = false;
+  try {
+    await fs.access(manifestPath);
+    hasManifest = true;
+  } catch {
+    hasManifest = false;
+  }
+  if (hasManifest) {
+    const verifier = new AssetManager(assetsRoot);
+    await verifier.loadManifest();
+    const check = await verifier.verifyAll();
+    if (!check.ok) {
+      const details = [
+        check.missing.length ? `missing: ${check.missing.join(", ")}` : "",
+        check.mismatches.length ? `hash mismatch: ${check.mismatches.join(", ")}` : "",
+      ]
+        .filter(Boolean)
+        .join("; ");
+      throw new Error(`Asset integrity check failed (${details}). Run "npm run assets:generate".`);
+    }
+  }
+
   const jobId = `job-${crypto.randomBytes(4).toString("hex")}`;
   const tmpRoot = path.resolve(projectRoot, ".clipforge-tmp", jobId);
   const framesDir = path.join(tmpRoot, "frames");

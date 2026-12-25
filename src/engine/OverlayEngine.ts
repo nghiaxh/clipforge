@@ -37,28 +37,70 @@ export class OverlayEngine {
         el.style.top = typeof def.position.y === "number" ? `${def.position.y}px` : def.position.y;
       }
 
+      const isToon = def.props.variant === "toon";
+
       if (def.type === "title") {
-        el.style.fontSize = "clamp(20px, 3vw, 44px)";
-        el.style.fontWeight = "700";
-        el.style.color = "#f8fafc";
-        el.style.textShadow = "0 2px 12px rgba(0,0,0,0.65)";
+        if (isToon) {
+          el.style.fontFamily = "'Segoe UI', 'Arial Black', system-ui, sans-serif";
+          el.style.fontSize = "clamp(32px, 5.8vw, 62px)";
+          el.style.fontWeight = "900";
+          el.style.color = String(def.props.color ?? "#ffffff");
+          el.style.textAlign = "center";
+          el.style.maxWidth = "88%";
+          el.style.lineHeight = "1.15";
+          el.style.webkitTextStroke = "3px #18181b";
+          el.style.paintOrder = "stroke fill";
+          el.style.textShadow = "0 5px 0 #18181b, 0 8px 18px rgba(0,0,0,0.45)";
+        } else {
+          el.style.fontSize = "clamp(20px, 3vw, 44px)";
+          el.style.fontWeight = "700";
+          el.style.color = "#f8fafc";
+          el.style.textShadow = "0 2px 12px rgba(0,0,0,0.65)";
+        }
         el.textContent = String(def.props.text ?? "");
       } else if (def.type === "subtitle") {
-        el.style.fontSize = "clamp(14px, 1.8vw, 24px)";
-        el.style.color = "#e2e8f0";
-        el.style.background = "rgba(15, 23, 42, 0.72)";
-        el.style.padding = "6px 14px";
-        el.style.borderRadius = "8px";
+        if (isToon) {
+          el.style.fontFamily = "'Segoe UI', 'Arial Black', system-ui, sans-serif";
+          el.style.fontSize = "clamp(28px, 5.2vw, 56px)";
+          el.style.fontWeight = "900";
+          el.style.color = String(def.props.color ?? "#ffffff");
+          el.style.textAlign = "center";
+          el.style.maxWidth = "86%";
+          el.style.lineHeight = "1.15";
+          el.style.letterSpacing = "0.02em";
+          el.style.webkitTextStroke = "3.5px #18181b";
+          el.style.paintOrder = "stroke fill";
+          el.style.textShadow = "0 4px 0 #18181b, 0 7px 14px rgba(0,0,0,0.45)";
+        } else {
+          el.style.fontSize = "clamp(14px, 1.8vw, 24px)";
+          el.style.color = "#e2e8f0";
+          el.style.background = "rgba(15, 23, 42, 0.72)";
+          el.style.padding = "6px 14px";
+          el.style.borderRadius = "8px";
+        }
         el.textContent = String(def.props.text ?? "");
       } else if (def.type === "label" || def.type === "callout") {
-        el.style.fontSize = "13px";
-        el.style.fontWeight = "600";
-        el.style.color = "#f8fafc";
-        el.style.background = "rgba(15, 23, 42, 0.82)";
-        el.style.border = "1px solid rgba(56, 189, 248, 0.7)";
-        el.style.padding = "4px 10px";
-        el.style.borderRadius = "6px";
-        el.style.whiteSpace = "nowrap";
+        if (isToon) {
+          el.style.fontFamily = "'Segoe UI', system-ui, sans-serif";
+          el.style.fontSize = "clamp(18px, 2.8vw, 30px)";
+          el.style.fontWeight = "800";
+          el.style.color = String(def.props.color ?? "#18181b");
+          el.style.background = String(def.props.background ?? "#facc15");
+          el.style.border = "3px solid #18181b";
+          el.style.boxShadow = "0 4px 0 #18181b";
+          el.style.padding = "6px 16px";
+          el.style.borderRadius = "999px";
+          el.style.whiteSpace = "nowrap";
+        } else {
+          el.style.fontSize = "13px";
+          el.style.fontWeight = "600";
+          el.style.color = "#f8fafc";
+          el.style.background = "rgba(15, 23, 42, 0.82)";
+          el.style.border = "1px solid rgba(56, 189, 248, 0.7)";
+          el.style.padding = "4px 10px";
+          el.style.borderRadius = "6px";
+          el.style.whiteSpace = "nowrap";
+        }
         el.textContent = String(def.props.text ?? "");
       } else if (def.type === "counter") {
         el.style.fontSize = "clamp(18px, 2.4vw, 32px)";

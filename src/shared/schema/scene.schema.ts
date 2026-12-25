@@ -55,9 +55,10 @@ export const GeometrySchema = z.discriminatedUnion("type", [
 export const MaterialDefinitionSchema = z.object({
   id: z.string().min(1),
   preset: z
-    .enum(["standard", "matte", "metal", "glass", "concrete", "water", "emissive"])
+    .enum(["standard", "matte", "metal", "glass", "concrete", "water", "emissive", "toon"])
     .default("standard"),
   color: z.string().default("#cbd5e1"),
+  toonSteps: z.number().int().min(2).max(8).optional(),
   roughness: z.number().min(0).max(1).optional(),
   metalness: z.number().min(0).max(1).optional(),
   opacity: z.number().min(0).max(1).optional(),
@@ -120,6 +121,19 @@ export const EntitySchema = z.object({
   castShadow: z.boolean().default(true),
   receiveShadow: z.boolean().default(true),
   visible: z.boolean().default(true),
+  outline: z
+    .object({
+      enabled: z.boolean().default(true),
+      color: z.string().default("#2c2420"),
+      thickness: z.number().positive().max(0.5).default(0.025),
+    })
+    .optional(),
+  toon: z
+    .object({
+      enabled: z.boolean().default(true),
+      steps: z.number().int().min(2).max(8).default(4),
+    })
+    .optional(),
   transform: TransformSchema.default({
     position: [0, 0, 0],
     rotation: [0, 0, 0],
@@ -242,6 +256,13 @@ export const SceneDefinitionSchema = z
       .object({
         quality: QualityPresetSchema.default("standard"),
         background: z.string().default("#0f172a"),
+        fog: z
+          .object({
+            color: z.string().default("#e0f2fe"),
+            near: z.number().min(0).default(12),
+            far: z.number().positive().default(40),
+          })
+          .optional(),
         hdriAssetId: z.string().optional(),
         toneMapping: ToneMappingSchema.default("aces"),
         exposure: z.number().min(0.1).max(5).default(1.0),

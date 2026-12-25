@@ -63,6 +63,13 @@ export class SceneEngine {
     this.disposeSegment();
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(sceneDef.render.background);
+    if (sceneDef.render.fog) {
+      scene.fog = new THREE.Fog(
+        sceneDef.render.fog.color,
+        sceneDef.render.fog.near,
+        sceneDef.render.fog.far,
+      );
+    }
 
     // Optional HDRI environment
     if (sceneDef.render.hdriAssetId) {
@@ -116,6 +123,7 @@ export class SceneEngine {
           instance.object3D.rotation.set(...entityDef.transform.rotation);
           instance.object3D.scale.set(...entityDef.transform.scale);
           instance.object3D.visible = entityDef.visible;
+          this.applyToonAndOutline(instance.object3D, entityDef);
           scene.add(instance.object3D);
           entities.set(entityDef.id, instance.object3D);
         }
@@ -257,9 +265,43 @@ export class SceneEngine {
     this.rendering.dispose();
   }
 
+  private createToonGradient(steps: number): THREE.DataTexture {
+    const data = new Uint8Array(steps * 4);
+    for (let i = 0; i < steps; i++) {
+      const shade = Math.round(((i + 1) / steps) * 255);
+      data[i * 4] = shade;
+      data[i * 4 + 1] = shade;
+      data[i * 4 + 2] = shade;
+      data[i * 4 + 3] = 255;
+    }
+    const texture = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
+    texture.minFilter = THREE.NearestFilter;
+    texture.magFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    this.tracker.track(texture);
+    return texture;
+  }
+
   private createMaterials(defs: MaterialDefinition[]): Map<string, THREE.Material> {
     const map = new Map<string, THREE.Material>();
     for (const def of defs) {
+      if (def.preset === "toon") {
+        const gradientMap = this.createToonGradient(def.toonSteps ?? 4);
+        const mat = new THREE.MeshToonMaterial({
+          color: new THREE.Color(def.color),
+          gradientMap,
+          opacity: def.opacity ?? 1,
+          transparent: def.transparent ?? (def.opacity !== undefined && def.opacity < 1),
+          emissive: def.emissive ? new THREE.Color(def.emissive) : new THREE.Color(0x000000),
+          emissiveIntensity: def.emissiveIntensity ?? 0,
+          wireframe: def.wireframe ?? false,
+        });
+        this.tracker.track(mat);
+        map.set(def.id, mat);
+        continue;
+      }
+
       const defaults = this.materialPresetDefaults(def.preset);
       const mat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(def.color),
@@ -430,7 +472,57 @@ export class SceneEngine {
     mesh.position.set(...def.transform.position);
     mesh.rotation.set(...def.transform.rotation);
     mesh.scale.set(...def.transform.scale);
+
+    this.applyToonAndOutline(mesh, def);
+
     return mesh;
+  }
+
+  private applyToonAndOutline(root: THREE.Object3D, def: EntityDefinition): void {
+    const meshes: THREE.Mesh[] = [];
+    root.traverse((node) => {
+      if (node instanceof THREE.Mesh && !node.userData.isOutline) {
+        meshes.push(node);
+      }
+    });
+
+    if (def.toon?.enabled) {
+      const gradientMap = this.createToonGradient(def.toon.steps ?? 4);
+      for (const mesh of meshes) {
+        const convert = (orig: THREE.Material): THREE.Material => {
+          const std = orig as THREE.MeshStandardMaterial;
+          const toonMat = new THREE.MeshToonMaterial({
+            color: std.color ? std.color.clone() : new THREE.Color("#cbd5e1"),
+            map: std.map ?? null,
+            gradientMap,
+            opacity: orig.opacity,
+            transparent: orig.transparent,
+          });
+          return this.tracker.track(toonMat);
+        };
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map(convert)
+          : convert(mesh.material);
+      }
+    }
+
+    if (def.outline?.enabled) {
+      const outlineMat = this.tracker.track(
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(def.outline.color),
+          side: THREE.BackSide,
+        }),
+      );
+      const s = 1 + def.outline.thickness;
+      for (const mesh of meshes) {
+        const outlineMesh = new THREE.Mesh(mesh.geometry, outlineMat);
+        outlineMesh.userData.isOutline = true;
+        outlineMesh.scale.set(s, s, s);
+        outlineMesh.castShadow = false;
+        outlineMesh.receiveShadow = false;
+        mesh.add(outlineMesh);
+      }
+    }
   }
 
   private createGeometry(geomDef: EntityDefinition["geometry"]): THREE.BufferGeometry {
