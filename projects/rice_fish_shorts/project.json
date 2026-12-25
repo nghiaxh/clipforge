@@ -1,0 +1,391 @@
+{
+  "schema_version": "3.0",
+  "title": "Nuôi cá trong ruộng lúa",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "quality": "preview",
+    "background": "#7dd3fc",
+    "seed": 108
+  },
+  "audio": {
+    "bgm_path": "assets/audio/ambient-warm.wav",
+    "bgm_volume": 0.15,
+    "caption_mode": "burn-in"
+  },
+  "world": {
+    "style": "toon_outline",
+    "kit": "rice_paddy",
+    "watermark": "@ClipForge3D",
+    "props": [
+      {
+        "id": "rice_rows",
+        "kind": "rice_cluster",
+        "location": [0.0, 0.0, 0.06],
+        "params": {
+          "rows": 3,
+          "cols": 5,
+          "spacing_x": 0.56,
+          "spacing_y": 0.58,
+          "root_grow": 0.3
+        }
+      }
+    ]
+  },
+  "beats": [
+    {
+      "id": "hook_paddy",
+      "narration": {
+        "text": "Trồng lúa kết hợp {yellow:nuôi cá} ngay trong một mảnh ruộng nhỏ.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "day",
+      "camera": {
+        "preset": "isometric",
+        "transition": "cut",
+        "end_location": [4.2, -5.4, 4.1]
+      },
+      "actions": [
+        {
+          "type": "morph",
+          "target_id": "stage_paddy",
+          "water_level": -0.3
+        }
+      ]
+    },
+    {
+      "id": "weeds_invade",
+      "narration": {
+        "text": "Nhưng {red:cỏ dại} mọc rất nhanh, giành hết nắng và dinh dưỡng của lúa.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "day",
+      "camera": {
+        "preset": "closeup",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "spawn",
+          "target_id": "weeds",
+          "entrance": "grow",
+          "prop": {
+            "id": "weeds",
+            "kind": "weed_patch",
+            "location": [0.0, 0.0, 0.06],
+            "params": {
+              "count": 20,
+              "spread_x": 2.3,
+              "spread_y": 1.4
+            }
+          }
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "pop",
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "id": "flood_fix",
+      "narration": {
+        "text": "Đổ nước ngập ruộng, cỏ chết ngạt còn lúa vẫn khỏe nhờ {cyan:ống dẫn khí}.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "day",
+      "camera": {
+        "preset": "isometric",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "morph",
+          "target_id": "stage_paddy",
+          "water_level": 0.16
+        },
+        {
+          "type": "morph",
+          "target_id": "weeds",
+          "to_color": "#78350f"
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "inset_card",
+          "text": "lúa: có ống khí",
+          "secondary_text": "cỏ: không có",
+          "offset": 0.3
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "water",
+          "offset": 0.15
+        }
+      ]
+    },
+    {
+      "id": "night_crab_leak",
+      "narration": {
+        "text": "Tới đêm nước lại rút cạn vì {red:cua đồng} đào hang xuyên qua bờ đất.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "night",
+      "camera": {
+        "preset": "side_cutaway",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "hide",
+          "target_id": "weeds"
+        },
+        {
+          "type": "cutaway",
+          "target_id": "stage_paddy",
+          "cutaway_enabled": true
+        },
+        {
+          "type": "spawn",
+          "target_id": "mud_crab",
+          "entrance": "pop",
+          "prop": {
+            "id": "mud_crab",
+            "kind": "crab",
+            "location": [0.85, -0.05, 0.08],
+            "scale": [1.2, 1.2, 1.2]
+          }
+        },
+        {
+          "type": "morph",
+          "target_id": "stage_paddy",
+          "water_level": -0.08
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "time_skip",
+          "text": ">> tối đêm"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "whoosh",
+          "offset": 0.05
+        }
+      ]
+    },
+    {
+      "id": "seal_and_roots",
+      "narration": {
+        "text": "Bạn bịt kín bờ, chờ hai tuần cho {green:rễ lúa} cắm thật sâu xuống bùn.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "day",
+      "camera": {
+        "preset": "side_cutaway",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "hide",
+          "target_id": "mud_crab"
+        },
+        {
+          "type": "morph",
+          "target_id": "stage_paddy",
+          "water_level": 0.18
+        },
+        {
+          "type": "morph",
+          "target_id": "rice_rows",
+          "grow_factor": 1.15
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "time_skip",
+          "text": ">> 2 tuần sau"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "whoosh",
+          "offset": 0.05
+        }
+      ]
+    },
+    {
+      "id": "early_mistake",
+      "narration": {
+        "text": "Thả cá sớm khi rễ còn ngắn sẽ làm {red:bật gốc} cả đám lúa non.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "day",
+      "camera": {
+        "preset": "closeup",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "cutaway",
+          "target_id": "stage_paddy",
+          "cutaway_enabled": false
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "wrong_mark",
+          "text": "THẢ CÁ QUÁ SỚM",
+          "position": "upper_center"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "buzz",
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "id": "release_carp",
+      "narration": {
+        "text": "Giờ mới thả {yellow:cá chép} xuống ăn rong và bón phân tự nhiên cho lúa.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.25
+      },
+      "environment": "day",
+      "camera": {
+        "preset": "top_down",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "spawn",
+          "target_id": "bucket",
+          "entrance": "drop",
+          "prop": {
+            "id": "bucket",
+            "kind": "glb",
+            "model_path": "models/fish_bucket.glb",
+            "location": [-0.85, -0.75, 0.35],
+            "rotation": [35.0, 20.0, -25.0],
+            "scale": [1.2, 1.2, 1.2]
+          }
+        },
+        {
+          "type": "spawn",
+          "target_id": "carp_1",
+          "entrance": "pop",
+          "prop": {
+            "id": "carp_1",
+            "kind": "fish",
+            "color": "#f97316",
+            "location": [-0.45, -0.3, 0.18]
+          }
+        },
+        {
+          "type": "move",
+          "target_id": "carp_1",
+          "offset": 0.3,
+          "waypoints": [
+            [0.15, -0.25, 0.18],
+            [0.85, 0.15, 0.18]
+          ]
+        },
+        {
+          "type": "spawn",
+          "target_id": "carp_2",
+          "entrance": "pop",
+          "prop": {
+            "id": "carp_2",
+            "kind": "fish",
+            "color": "#fbbf24",
+            "location": [-0.35, 0.28, 0.18]
+          }
+        },
+        {
+          "type": "move",
+          "target_id": "carp_2",
+          "offset": 0.35,
+          "waypoints": [
+            [0.25, 0.32, 0.18],
+            [0.75, -0.25, 0.18]
+          ]
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "callout",
+          "text": "cá chép",
+          "position": "upper_center"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "water",
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "id": "rain_bamboo_gate",
+      "narration": {
+        "text": "Mưa lớn chỉ cần lắp {green:phên tre}, nước thoát êm mà cá vẫn ở lại đầy ruộng.",
+        "voice": "Hải Đăng",
+        "speed": 1.05,
+        "pause_after": 0.35
+      },
+      "environment": "rain",
+      "camera": {
+        "preset": "low_angle",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "hide",
+          "target_id": "bucket"
+        },
+        {
+          "type": "spawn",
+          "target_id": "sluice_gate",
+          "entrance": "drop",
+          "prop": {
+            "id": "sluice_gate",
+            "kind": "bamboo_gate",
+            "location": [0.55, -1.32, 0.05],
+            "scale": [1.15, 1.15, 1.15]
+          }
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "step_badge",
+          "text": "PHÊN TRE CHẮN CÁ"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "chime",
+          "offset": 0.25
+        }
+      ]
+    }
+  ]
+}

@@ -1,132 +1,115 @@
 {
-  "schema_version": "2.0",
-  "title": "ClipForge Python Demo",
+  "schema_version": "3.0",
+  "title": "ClipForge Shorts Demo",
   "video": {
     "width": 1080,
     "height": 1920,
     "fps": 30,
     "quality": "preview",
-    "background": "#0f172a"
+    "background": "#87ceeb",
+    "seed": 42
   },
   "audio": {
+    "bgm_path": "assets/audio/ambient-warm.wav",
+    "bgm_volume": 0.16,
     "caption_mode": "burn-in"
   },
-  "shots": [
+  "world": {
+    "style": "cozy_stylized",
+    "kit": "garden_yard",
+    "watermark": "@ClipForge3D",
+    "props": [
+      {
+        "id": "plant_1",
+        "kind": "strawberry_plant",
+        "location": [-0.55, 0.0, 0.63]
+      },
+      {
+        "id": "plant_2",
+        "kind": "strawberry_plant",
+        "location": [0.55, 0.0, 0.63]
+      }
+    ]
+  },
+  "beats": [
     {
-      "id": "intro",
+      "id": "problem",
       "narration": {
-        "text": "Chào mừng đến với ClipForge phiên bản Python kết hợp Blender và VieNeu TTS.",
+        "text": "Quả dâu nằm sát đất ướt, chưa kịp chín đỏ đã bị {red:thối rữa}.",
         "voice": "default",
         "speed": 1.0,
-        "pause_after": 0.4
+        "pause_after": 0.3
       },
-      "visual": {
-        "camera": {
-          "start_location": [
-            0.0,
-            -7.0,
-            2.5
-          ],
-          "end_location": [
-            2.0,
-            -6.0,
-            3.0
-          ],
-          "target": [
-            0.0,
-            0.0,
-            0.8
-          ]
-        },
-        "objects": [
-          {
-            "id": "hero_cube",
-            "type": "cube",
-            "color": "#38bdf8",
-            "location": [
-              0.0,
-              0.0,
-              1.0
-            ],
-            "spin_speed": 1.2,
-            "metallic": 0.4,
-            "roughness": 0.25
-          },
-          {
-            "id": "floor",
-            "type": "plane",
-            "color": "#1e293b",
-            "location": [
-              0.0,
-              0.0,
-              0.0
-            ]
-          }
-        ]
-      }
+      "environment": "day",
+      "camera": {
+        "preset": "closeup",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "morph",
+          "target_id": "plant_1",
+          "to_color": "#9ca3af"
+        }
+      ]
     },
     {
-      "id": "showcase",
+      "id": "solution",
       "narration": {
-        "text": "Mỗi cảnh được tự động đồng bộ thời lượng theo giọng đọc và xuất phụ đề chuẩn xác.",
+        "text": "Bạn lót {yellow:lớp rơm khô} rồi lắp *ống tưới nhỏ giọt* dưới gốc.",
         "voice": "default",
         "speed": 1.0,
-        "pause_after": 0.5
+        "pause_after": 0.35
       },
-      "visual": {
-        "camera": {
-          "start_location": [
-            -4.0,
-            -5.5,
-            2.5
-          ],
-          "end_location": [
-            4.0,
-            -5.5,
-            2.5
-          ],
-          "target": [
-            0.0,
-            0.0,
-            1.0
-          ]
-        },
-        "objects": [
-          {
-            "id": "orb",
-            "type": "sphere",
-            "color": "#f59e0b",
-            "location": [
-              -1.4,
-              0.0,
-              1.0
-            ],
-            "metallic": 0.6,
-            "roughness": 0.2
-          },
-          {
-            "id": "ring",
-            "type": "torus",
-            "color": "#22c55e",
-            "location": [
-              1.4,
-              0.0,
-              1.0
-            ],
-            "spin_speed": 2.0
-          },
-          {
-            "id": "floor2",
-            "type": "plane",
-            "color": "#1e293b",
-            "location": [
-              0.0,
-              0.0,
-              0.0
-            ]
+      "environment": "day",
+      "camera": {
+        "preset": "side_cutaway",
+        "transition": "cut"
+      },
+      "actions": [
+        {
+          "type": "spawn",
+          "target_id": "straw",
+          "entrance": "drop",
+          "prop": {
+            "id": "straw",
+            "kind": "straw_mulch",
+            "location": [0.0, 0.0, 0.63]
           }
-        ]
-      }
+        },
+        {
+          "type": "spawn",
+          "target_id": "drip",
+          "entrance": "pop",
+          "prop": {
+            "id": "drip",
+            "kind": "drip_pipe",
+            "location": [0.0, 0.0, 0.62]
+          }
+        },
+        {
+          "type": "cutaway",
+          "target_id": "stage_bed",
+          "cutaway_enabled": true
+        },
+        {
+          "type": "morph",
+          "target_id": "plant_1",
+          "grow_factor": 1.0
+        }
+      ],
+      "overlays": [
+        {
+          "kind": "step_badge",
+          "text": "TƯỚI NHỎ GIỌT"
+        }
+      ],
+      "sfx": [
+        {
+          "sound": "pop",
+          "offset": 0.1
+        }
+      ]
     }
   ]
 }
