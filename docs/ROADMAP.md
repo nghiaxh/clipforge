@@ -1,151 +1,65 @@
-# Lộ trình phát triển (Roadmap)
+# Lộ trình phát triển (Roadmap YouTube Shorts 3D)
 
-Tài liệu ghi trạng thái hiện tại của ClipForge, các khoảng trống còn lại và kế hoạch cải thiện theo giai đoạn. Trạng thái dưới đây đối chiếu với mã nguồn tại thời điểm cập nhật, không đối chiếu với các kế hoạch cũ đã hoàn thành.
+Tài liệu theo dõi trạng thái thực tế của mã nguồn ClipForge Python và kế hoạch 4 giai đoạn để hoàn thiện hệ thống sản xuất YouTube Shorts 3D tự động bởi Agent.
 
-## 1. Trạng thái hiện tại (v0.1.0, MVP)
+## 1. Trạng thái hiện tại (v0.2.0)
 
-Đã có:
+Đã có trong repo:
+- Khung dự án Python 3.12 quản lý bằng `uv` (`pyproject.toml`), kiểm thử bằng `pytest` và kiểm tra mã bằng `ruff`.
+- Máy phát triển đã sẵn sàng **Blender 5.3**, **FFmpeg**, và GPU **NVIDIA GeForce GTX 1650**.
+- CLI cơ bản (`clipforge/cli.py`): `version`, `doctor`, `validate`, `init`, `tts`, `render`.
+- Schema v2.0 (`clipforge/schema.py`), bộ tính timeline (`clipforge/pipeline.py`), bộ chạy Blender nền (`clipforge/blender/runner.py`, `build_scene.py`) và bộ ghép FFmpeg (`clipforge/composer.py`).
+- Kho âm thanh cơ bản trong `assets/audio/` (`whoosh-transition.wav`, `chime-notify.wav`, `impact-cinematic.wav`, các bản nhạc nền `ambient-*.wav`).
 
-- Schema scene JSON v1.0 validate bằng Zod, báo lỗi theo đường dẫn field, kiểm tra chéo trùng `id`, liên kết asset/material/audio, segment chồng thời gian và vượt thời lượng video.
-- Engine xác định cho nhiều scene segment: GSAP paused timeline, PRNG có seed, effect procedural stateless. Segment được chọn theo `startTime` và `duration`, `transitionIn` dạng `fade` chạy bằng biến CSS `--fade`, khoảng trống giữa các segment hiện màu nền.
-- `resolutionScale` của 4 quality preset đã áp dụng qua `renderSize()`: preview 0.5, standard và high 1.0, cinematic 1.25. Canvas nội bộ dùng kích thước đã nhân hệ số, đầu ra PNG vẫn đúng `video.width x video.height`.
-- 12 component built-in, 8 template với preset 16:9 và 9:16, 8 scene mẫu trong `examples/`.
-- Rendering Three.js: PBR material, HDRI, shadow, tone mapping, SMAA, N8AO, Bloom, color grading.
-- Overlay 2D/3D, audio mix nhiều track, caption SRT với ba chế độ `burn-in`, `soft` và `none`.
-- Pipeline offline Playwright + FFmpeg: chặn network ngoài, báo cáo render JSON, encode MP4 theo kiểu ghi file tạm rồi đổi tên, hoặc xuất chuỗi PNG bằng `--format sequence`.
-- CLI 6 lệnh kèm `--version`/`-v` và `--help`/`-h`: `doctor`, `templates`, `validate`, `preview`, `render`, `batch`.
-- Lệnh `render` có ghi đè nháp `--width`, `--height`, `--fps`, `--duration`, `--seed`, cờ `--caption-mode`, `--format`, `--keep-frames`. Tiến độ chụp frame in phần trăm kèm ETA mỗi 10 frame.
-- Lệnh `batch` tái sử dụng một local server và một Chromium cho mọi scene, xử lý `SIGINT` và `SIGTERM`, in tổng số scene thành công. Mỗi scene vẫn có file báo cáo riêng.
-- Preview UI tối giản có validate Zod khi Apply JSON, báo lỗi theo field, nạp lại scene cũ khi lỗi và vô hiệu hóa nút điều khiển trong lúc nạp.
-- `AssetManager.verifyAll()` tính SHA-256 theo stream và phân biệt file thiếu với file lệch hash. Manifest thật và hàm này có unit test.
-- Biome cho lint và định dạng, có script `lint`, `format`, `format:check` và chạy trong CI. Unit test gồm 9 file, integration test gồm 2 file (vertical slice và smoke render mọi template).
-- CI GitHub Actions: job quality chạy lint, format check, typecheck, build và unit test trên Ubuntu và Windows; job integration chạy render thật trên Ubuntu. License MIT.
+Các điểm cần nâng cấp để đạt chất lượng YouTube Shorts như mẫu `@Sil3D`:
+1. `clipforge/tts/vieneu.py` đang gọi tên module cũ (`vieneu_tts`) thay vì gói PyPI chính thức `vieneu` (`from vieneu import Vieneu`), chưa kiểm tra `eSpeak NG` trên Windows, và mới chỉ xuất phụ đề `.srt` nguyên câu dài.
+2. `clipforge/schema.py` và `clipforge/blender/build_scene.py` đang xóa/ẩn vật thể sau mỗi shot, bị trượt camera giữa hai góc máy, chưa có bối cảnh xuyên suốt (`world` + `beats`), chưa có mặt cắt lòng đất/mặt nước (`cutaway`) và chưa có phong cách Toon + viền đen.
+3. Chưa có thư viện tự tạo đạo cụ 3D bằng code (`generators/`) và chưa có lệnh chụp ảnh nháp (`preview-assets`, `preview-beats`) cho Agent tự kiểm tra hình ảnh.
+4. Chưa có bộ vẽ thẻ UI Shorts 2D (tua thời gian, nhãn bước, dấu `X`, hộp giải thích) và chưa trộn SFX sự kiện + nhạc nền tự hạ âm.
+5. `README.md`, `docs/SCENE_FORMAT.md`, `docs/TESTING.md` vẫn còn nội dung bản TypeScript v0.1.0 cũ.
 
-## 2. Khoảng trống và rủi ro chính
+---
 
-1. **Schema có field chưa xử lý** (dễ gây hiểu nhầm):
-   - `fragments`: có trong schema nhưng chưa resolve thành nội dung scene.
-   - `render.postprocessing.dof`: được parse nhưng renderer chưa áp dụng.
-2. **Preview UI tối giản**:
-   - Chưa nạp file JSON từ đĩa/URL và chưa kéo thả file.
-   - Chưa có form tham số template và chưa chọn preset tỉ lệ khung hình trong UI, template luôn dùng `defaultParams`.
-   - Chưa điều khiển camera, chưa có nút render MP4 ngay trong UI, giao diện chưa responsive.
-3. **CLI và vận hành**:
-   - Chưa có resume/checkpoint job. Trường `skippedResumedFrames` trong báo cáo luôn bằng 0.
-   - Chưa có cờ `--overwrite`. MP4 luôn ghi đè đích, còn `--format sequence` báo lỗi nếu thư mục đầu ra đã tồn tại.
-   - `templates export` chỉ xuất theo `defaultParams`, chưa có lựa chọn preset hay tham số qua CLI.
-   - Batch vẫn chạy tuần tự từng scene và chưa ghi file báo cáo tổng hợp.
-   - Video dài vẫn qua chuỗi PNG trung gian, chưa streaming frame thẳng vào FFmpeg.
-4. **Chất lượng mã và kiểm thử**:
-   - Chưa có test riêng cho `AnimationEngine`, `OverlayEngine`, `SceneEngine` trong trình duyệt và Preview UI.
-   - Kiểm tra `ffprobe` trong integration test mới xác nhận stream video. Chưa xác nhận stream audio và phụ đề mềm trong MP4 đầu ra.
-   - Test tính xác định mới phủ scene nhỏ ở preset `preview`. Chưa có ngưỡng coverage và chưa có benchmark hiệu năng cho 4 preset.
-5. **Thư viện component** còn ít so với nhu cầu thực tế:
-   - Chưa có component công khai cho section plane, arrow, motion trail, highlight outline, smoke, sky-dome, axis frame, dimension ruler, camera rig, lighting preset và gear có răng thật.
-   - `GeometryEngine.createExtrudedRect` đã tồn tại nhưng chưa component nào sử dụng.
-   - Material chưa hỗ trợ texture map và custom GLSL shader. Animation chưa hỗ trợ `fov` và `zoom`.
-6. **Asset và tài liệu**:
-   - Pipeline render chưa tự gọi `verifyAll()` trước khi render, chỉ dùng để kiểm tra trong test.
-   - Chưa có font cục bộ cho overlay và caption. Caption burn-in dùng bộ lọc `subtitles` mặc định của FFmpeg.
-   - Chưa có ảnh/GIF minh họa trong README.
-7. **Phát hành**:
-   - Chưa có Docker và chưa có quy trình tạo release artifact.
-   - Linux mới được kiểm chứng qua CI trên Ubuntu, chưa có ma trận kiểm thử rộng hơn.
+## 2. Kế hoạch triển khai 4 giai đoạn
 
-## 3. Đề xuất bổ sung
+### Giai đoạn 1: Tích hợp `vieneu` Python SDK, Phụ đề `.ass` 1-3 từ & Audio Mixer
 
-### Tính năng người dùng thấy ngay
+**Mục tiêu**: Giọng đọc tiếng Việt thật từ `vieneu` SDK, phụ đề nhảy nhanh chuẩn Shorts có tô màu từ khóa, trộn SFX và nhạc nền rõ lời.
 
-- Preview UI: kéo thả hoặc mở file JSON, form tham số template, chọn preset 16:9/9:16, nút render MP4 từ UI, camera inspect và bố cục responsive.
-- CLI: cờ `--overwrite`, `templates export --preset`, lệnh `init` để tạo scene nhanh, và báo cáo tổng hợp cho batch.
-- Thêm ảnh thumbnail hoặc GIF minh họa vào README và mở rộng thư viện `examples/`.
+- [ ] Cài đặt gói `vieneu` vào môi trường dự án; cập nhật `clipforge/config.py` và `clipforge doctor` để kiểm tra `vieneu`, danh sách giọng đọc preset và thư viện hệ thống `eSpeak NG`.
+- [ ] Cập nhật `clipforge/tts/vieneu.py` dùng `from vieneu import Vieneu`, giữ singleton instance khi chạy nhiều beat, hỗ trợ chọn giọng qua `list_preset_voices()` / `get_preset_voice()`, xử lý tốc độ đọc và giữ chế độ `mock` cho unit test.
+- [ ] Xây dựng `clipforge/tts/captions.py`: phân tích cú pháp tô màu `{color:từ khóa}`, chia câu thoại thành cụm 1-3 từ khớp thời lượng WAV và xuất file `.ass` đặt đúng vùng an toàn `1080x1920`.
+- [ ] Nâng cấp `clipforge/composer.py`: burn-in file `.ass`, ghép nhiều track SFX theo mốc mili-giây và tự động hạ âm lượng nhạc nền (ducking) khi có tiếng đọc.
+- **Kiểm chứng**: `pytest` xanh; lệnh `clipforge doctor` và `clipforge tts` sinh được WAV 48kHz + file `.ass` chuẩn định dạng.
 
-### Năng lực engine
+### Giai đoạn 2: Bối cảnh xuyên suốt (`world` + `beats`), Diễn hoạt Blender 5.3 & Lệnh Preview
 
-- Fragments resolver để dùng lại các khối scene như studio lighting, grid và HUD.
-- Cài đặt DoF hoặc bỏ field khỏi schema, thêm vignette nếu cần.
-- Bổ sung component: extrusion dùng `GeometryEngine.createExtrudedRect`, section plane, arrow, highlight outline, motion trail, sky-dome, axis frame, dimension ruler.
-- MaterialEngine: texture maps (albedo/normal/roughness) và custom GLSL shader.
-- Camera rig: orbit, dolly, tracking, spline path. Animation cho `fov` và `zoom`.
-- Font cục bộ cho overlay và caption, kèm `fontsdir` cho bộ lọc `subtitles`.
-- API gọi engine như thư viện ngoài CLI.
+**Mục tiêu**: Giữ nguyên bối cảnh 3D qua toàn bộ video, diễn hoạt vật thể mượt, cắt góc máy chuẩn và cho phép Agent xem ảnh nháp nhanh.
 
-### Vận hành và tin cậy
+- [ ] Nâng cấp `clipforge/schema.py` và `clipforge/pipeline.py` lên schema v3.0 (`world`, `beats`, `camera` presets + `cut`/`move`, `environment` ngày/đêm/mưa, `actions`: `spawn`, `move`, `morph`, `cutaway`, `hide`).
+- [ ] Tách module Blender:
+  - `clipforge/blender/styles.py`: Chế độ `cozy_stylized` và `toon_outline` (ShaderToRGB + LineArt/Freestyle trên Blender 5.3).
+  - `clipforge/blender/animator.py`: Keyframe `CONSTANT` khi `cut` camera, easing `BACK`/`BEZIER` cho `spawn` pop-in và chuyển động đạo cụ, đổi ánh sáng ngày/đêm.
+- [ ] Thêm lệnh `clipforge preview-beats` và cờ `--draft` / `--beat <id>` để xuất nhanh bảng ảnh storyboard PNG (có khung vùng an toàn UI Shorts).
+- **Kiểm chứng**: Render thử kịch bản nhiều beat trên Blender 5.3 không bị trôi camera khi cắt cảnh, các vật thể xuất hiện ở beat trước vẫn giữ đúng trạng thái ở các beat sau.
 
-- Resumable job (`job.json`, `--resume`), bỏ qua frame PNG hợp lệ đã render.
-- Gọi `verifyAll()` ngay đầu pipeline render và dừng sớm khi asset lệch hash.
-- Direct frame streaming tới FFmpeg (`image2pipe`) cho video dài, giữ nguyên đường PNG cho video ngắn.
-- Báo cáo tổng hợp cho batch dạng một file JSON gồm trạng thái từng scene.
+### Giai đoạn 3: Thư viện tự sinh 3D Assets (`generators/`) & Mặt cắt Cutaway
 
-### Chất lượng mã và cộng đồng
+**Mục tiêu**: Agent tự tạo được bối cảnh thiên nhiên, nông trại, mặt cắt lòng đất/dưới nước và đạo cụ sinh động bằng code Python trên Blender 5.3.
 
-- Test bổ sung cho animation, overlay, disposal trong browser và Preview UI.
-- Test `ffprobe` cho audio stream và phụ đề mềm. Mở rộng test tính xác định sang preset `standard` và `high`.
-- Coverage threshold tối thiểu cho `src/shared` và `src/templates`.
-- Benchmark hiệu năng cho 4 preset trên GPU tham chiếu 4 GB VRAM.
-- Docker image và quy trình release artifact khi đóng gói phiên bản.
+- [ ] Xây dựng `clipforge/blender/generators/materials.py`: Vật liệu procedural có seed (gỗ, đất khô/ướt, rơm, lá cây, nước trong, đá, kim loại).
+- [ ] Xây dựng bộ generator cốt lõi:
+  - `terrain.py`: Bồn gỗ, bờ ruộng, lòng đất nhiều lớp kèm hộp Boolean cắt lát (`cutaway`) và mực nước động.
+  - `flora.py`: Cây lá, hoa, quả đổi trạng thái (xanh/chín/mốc), bộ rễ mọc dài theo tham số, mảng cỏ/lúa rải theo hàng.
+  - `props.py` & `creatures_fx.py`: Vòm lưới (`Wireframe`), ống tưới nhỏ giọt, bẫy cốc, phên chắn, nhà nền; chim, cá, sên/cua di chuyển theo đường cong; hạt mưa, giọt nước, bọt khí.
+- [ ] Hỗ trợ nạp `projects/<slug>/assets.py` để Agent tự viết thêm đạo cụ mới ra `.glb` và thêm lệnh `clipforge preview-assets` xuất ảnh chụp 4 góc PNG.
+- **Kiểm chứng**: Chạy `clipforge preview-assets` sinh ra ảnh 4 góc rõ nét cho từng bộ generator và model `.glb` tùy chỉnh.
 
-## 4. Lộ trình theo giai đoạn
+### Giai đoạn 4: Thẻ UI 2D Shorts, Agent Skill & Video mẫu hoàn chỉnh
 
-### Giai đoạn 0: Nền tảng (đã hoàn thành)
+**Mục tiêu**: Đóng gói quy trình khép kín để Agent tự nhận chủ đề, viết kịch bản, tự tạo assets, tự kiểm tra ảnh nháp và xuất video Shorts hoàn chỉnh.
 
-| Việc | Trạng thái |
-| :--- | :---: |
-| MIT `LICENSE`, `CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `.editorconfig`, issue/PR templates | Đã xong |
-| CI GitHub Actions (lint, format check, typecheck, build, unit test Ubuntu + Windows; integration Ubuntu) | Đã xong |
-| Formatter/linter Biome với script `lint`, `format`, `format:check` | Đã xong |
-| `examples/` + script `examples:export`; script `assets:generate` | Đã xong |
-| Test `ResourceTracker`, schema mở rộng, guard cấm `Math.random()`, preset, CLI overrides, asset SHA-256 | Đã xong |
-| Multi-segment scenes + fade transition + `resolutionScale` theo preset | Đã xong |
-| CLI flags `--version`, `--caption-mode`, `--format`, overrides video/seed, progress ETA, `SIGINT`/`SIGTERM`, batch dùng chung Chromium | Đã xong |
-| Preview UI validate Zod khi Apply JSON kèm rollback | Đã xong |
-| `AssetManager.verifyAll()` kiểm tra SHA-256, có test đơn vị | Đã xong |
-| Xác minh CI xanh trên GitHub cho lần chạy gần nhất | Việc vận hành, kiểm tra thủ công khi phát hành |
-
-### Giai đoạn 1: Hoàn thiện lõi
-
-| Việc | Ưu tiên | Tiêu chí hoàn thành |
-| :--- | :---: | :--- |
-| Fragments resolver, hoặc bỏ field khỏi schema kèm migration | P1 | Dùng lại fragment trong ít nhất 3 template, test xác định vẫn xanh |
-| DoF, hoặc bỏ field khỏi schema kèm migration | P1 | Preset cho kết quả khác biệt rõ và có test, hoặc schema không còn hứa hiệu ứng chưa chạy |
-| Preview UI: nạp JSON từ đĩa/URL, form tham số template, chọn preset tỉ lệ, camera inspect | P1 | Thao tác được không cần sửa code |
-| CLI: `--overwrite`, `templates export --preset`, xử lý rõ ràng khi thư mục đầu ra của `--format sequence` đã tồn tại | P1 | Help đầy đủ từng lệnh, có test args |
-| Font cục bộ + `fontsdir` cho caption | P1 | Render đúng trên máy thiếu font hệ thống |
-| Pipeline tự gọi `verifyAll()` trước render | P1 | Hash sai thì dừng sớm kèm thông báo rõ, có test |
-
-### Giai đoạn 2: Mở rộng thư viện và độ tin cậy
-
-| Việc | Ưu tiên | Tiêu chí hoàn thành |
-| :--- | :---: | :--- |
-| Thêm 15-20 component (extrusion, section plane, arrow, highlight, axis, dimension, gear có răng...) | P1 | Có schema, được template sử dụng, có test |
-| MaterialEngine: texture maps, GLSL shader, environment intensity | P1 | Có template demo shader/nước |
-| Camera rig và animation `fov`/`zoom` | P2 | Template demo dolly và orbit bằng keyframe |
-| Resumable job + `--resume` | P1 | Huỷ giữa chừng rồi resume đủ frame, MP4 hợp lệ, `skippedResumedFrames` lớn hơn 0 |
-| Test ffprobe cho stream audio và phụ đề mềm | P1 | Integration test xác nhận bằng ffprobe |
-| Benchmark và tối ưu draw call, instancing | P2 | Có số liệu 4 preset trên GPU 4 GB VRAM |
-
-### Giai đoạn 3: Chuyên nghiệp hoá và mở rộng
-
-| Việc | Ưu tiên | Tiêu chí hoàn thành |
-| :--- | :---: | :--- |
-| `docs/SCENE_FORMAT.md` sinh một phần từ Zod/JSON Schema, README có demo media | P2 | Tài liệu khớp schema và có minh họa chạy thật |
-| Render MP4 từ Preview UI, so sánh preset, responsive | P2 | Kiểm thử thủ công đạt trên desktop và cửa sổ hẹp |
-| Direct frame streaming tới FFmpeg | P2 | `--stream-pipe` hoạt động, benchmark I/O so với đường PNG |
-| Docker image / release artifact, versioning và changelog tự động | P2 | Tag tạo release artifact tải được |
-| Thêm template mới (giáo dục, chart line/pie, bản đồ 3D...) | P3 | Pass schema + smoke render |
-| Extension AI tách biệt (`extensions/ai`): sinh scene JSON từ prompt, TTS | P3 | Không ảnh hưởng core offline |
-
-## 5. Thứ tự ưu tiên ngắn hạn
-
-1. Fragments resolver hoặc loại bỏ field, DoF hoặc loại bỏ field. Đây là hai hứa hẹn trong schema mà runtime chưa giữ lời.
-2. Preview UI nhập JSON và form tham số template, font cục bộ, pipeline tự kiểm tra SHA-256.
-3. Resumable job, `--overwrite`, test ffprobe cho audio/caption, mở rộng component và material.
-4. Demo media, Docker/release, streaming FFmpeg, template và AI mở rộng.
-
-## 6. Rủi ro cần theo dõi
-
-- **Độ phức tạp tăng khi thêm nhiều component**: giữ mỗi component nhỏ, schema riêng, có template smoke test.
-- **Tính xác định giữa GPU/backend**: chỉ cam kết trong cùng môi trường kiểm soát, tránh phụ thuộc thời gian thực.
-- **Thời gian CI**: tách unit test nhanh khỏi integration test, dùng scene nhỏ cho smoke test.
-- **License dependency**: GSAP Standard "No Charge" License cấm xây visual no-code editor cạnh tranh. Ghi rõ trong `LICENSE` và `docs/ARCHITECTURE.md`.
-- **VRAM 4 GB**: benchmark trước khi bật DoF/AO full-res mặc định, giữ preset `preview` nhẹ.
+- [ ] Viết `clipforge/overlays.py` bằng `Pillow` để vẽ thẻ `time_skip` (`>> 2 tuần sau`), `step_badge` (`BẪY SÊN`), `wrong_mark` (`X CỎ KHÔ`), `callout` và `inset_card`, tích hợp vào `composer.py`.
+- [ ] Tạo Skill `.agents/skills/clipforge-shorts/SKILL.md` hướng dẫn đầy đủ cấu trúc kịch bản giữ chân người xem, quy ước tạo asset `bpy`, vùng an toàn Shorts và vòng lặp kiểm tra `preview-assets` -> `preview-beats` -> `render`.
+- [ ] Cập nhật `README.md`, `docs/SCENE_FORMAT.md`, `docs/TESTING.md` khớp hoàn toàn với phiên bản Python v0.3.
+- [ ] Nghiên cứu và tự dựng hoàn chỉnh 1 video YouTube Shorts mẫu dài ~60 giây trong `projects/` để nghiệm thu toàn bộ pipeline.

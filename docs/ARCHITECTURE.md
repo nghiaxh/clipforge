@@ -1,233 +1,140 @@
-# Kiến trúc (Architecture)
+# Kiến trúc ClipForge (YouTube Shorts 3D Engine)
 
-Tài liệu mô tả thiết kế hiện tại của ClipForge v0.1.0: các lớp, ranh giới module, luồng dữ liệu, pipeline render và các giới hạn đã biết.
+Tài liệu mô tả kiến trúc ClipForge thế hệ Python (v0.2 lên v0.3): hệ thống tạo video YouTube Shorts 3D (`1080x1920`) theo hướng **Agent-First**, tự sinh tài nguyên 3D bằng code trên **Blender 5.3**, tổng hợp giọng đọc tiếng Việt bằng **`vieneu` Python SDK** và ghép hậu kỳ bằng **Pillow + FFmpeg**.
 
-## 1. Tổng quan
-
-ClipForge biến một file `scene.json` đã kiểm định thành video MP4 một cách xác định (deterministic) và hoàn toàn offline.
+## 1. Luồng hoạt động tổng thể
 
 ```text
-Scene JSON
-   │  Zod validation (src/shared)
+Chủ đề video Shorts
+   │
    ▼
-Node.js Orchestrator (src/node)
-   │  LocalServer → Playwright Chromium → PNG frames → FFmpeg → MP4
+[1] AI Agent (theo Skill clipforge-shorts)
+   │  Nghiên cứu chuỗi nhân quả (Vấn đề -> Thử sai -> Giải pháp)
+   │  Viết projects/<slug>/project.json + projects/<slug>/assets.py
    ▼
-Browser Runtime (src/engine)
-   │  SceneEngine → ComponentRegistry, AnimationEngine, RenderingEngine,
-   │                OverlayEngine, AssetLoader, ResourceTracker
+[2] Bộ tạo 3D Assets (Blender 5.3 headless)
+   │  clipforge preview-assets -> sinh .glb + ảnh lưới 4 góc PNG
+   │  Agent đọc ảnh PNG, tự chỉnh tỉ lệ/màu sắc nếu lệch
    ▼
-Components (src/components) + Templates (src/templates) + Preview UI (src/preview)
+[3] Giọng đọc & Timeline (vieneu Python SDK)
+   │  Vieneu().infer() -> WAV 48kHz cho từng beat
+   │  Đo thời lượng thật -> chốt start_frame/end_frame -> xuất phụ đề .ass (1-3 từ/nhịp)
+   ▼
+[4] Diễn hoạt & Render 3D (Blender 5.3 EEVEE / Cycles)
+   │  clipforge preview-beats -> ảnh lưới storyboard kiểm tra bố cục vùng an toàn Shorts
+   │  clipforge render -> chuỗi frame PNG 1080x1920 trên một bối cảnh xuyên suốt (world)
+   ▼
+[5] Hậu kỳ & Xuất bản (Pillow + FFmpeg)
+      Vẽ thẻ UI 2D (tua thời gian, nhãn bước, dấu X, khung giải thích)
+      Trộn giọng đọc + SFX sự kiện + nhạc nền tự hạ âm (ducking) -> output/<slug>.mp4
 ```
 
-Có 3 lớp chính:
-
-| Lớp | Thư mục | Môi trường | Vai trò |
-| :--- | :--- | :--- | :--- |
-| Shared core | `src/shared` | Node + Browser | Schema Zod, types, presets, PRNG có seed. Không import DOM, Node hay Three.js. |
-| Browser runtime | `src/engine`, `src/components`, `src/templates`, `src/preview` | Trình duyệt (WebGL2) | Dựng scene, animation, render frame, overlay, nạp asset, preview UI. |
-| Node orchestrator | `src/node`, `scripts` | Node.js | CLI, local HTTP server, Playwright, FFmpeg, quản lý asset, chẩn đoán GPU. |
-
-## 2. Cấu trúc thư mục
+## 2. Cấu trúc thư mục mục tiêu
 
 ```text
-src/
-├── shared/
-│   ├── schema/scene.schema.ts   # Zod schema v1.0 + parseSceneDefinition/formatZodError
-│   ├── types/core.ts            # FrameContext, EngineStats, RenderReport, QualityPreset
-│   ├── types/component.ts       # ComponentDefinition, ComponentInstance, ComponentContext
-│   ├── types/template.ts        # TemplateDefinition
-│   ├── presets.ts               # QUALITY_PRESETS cho 4 preset
-│   └── prng.ts                  # PRNG có seed (Mulberry32 + hash)
-├── engine/
-│   ├── SceneEngine.ts           # Vòng đời scene: loadScene, renderFrame, dispose
-│   ├── RenderingEngine.ts       # WebGLRenderer + postprocessing + tone mapping
-│   ├── AnimationEngine.ts       # GSAP paused timeline + keyframe
-│   ├── OverlayEngine.ts         # Overlay DOM 2D và world-space projection
-│   ├── AssetLoader.ts           # Nạp và cache GLB, texture, HDRI
-│   ├── GeometryEngine.ts        # Tube, extrusion, terrain slice, CSG boolean
-│   ├── ResourceTracker.ts       # Theo dõi và dispose GPU resource
-│   └── runtimeBridge.ts         # Gắn window.__CLIPFORGE__ cho Playwright
-├── components/
-│   ├── registry.ts              # ComponentRegistry (Map id → definition)
-│   └── builtin/coreComponents.ts # 12 component built-in
-├── templates/
-│   ├── registry.ts              # TemplateRegistry singleton
-│   └── <tên-template>.ts        # 8 template thuần (params) => SceneDefinition
-├── preview/
-│   ├── index.html
-│   ├── main.ts                  # Phân nhánh ?mode=render hay preview UI
-│   ├── PreviewApp.ts            # UI preview tối giản
-│   └── styles.css
-└── node/
-    ├── cli.ts                   # Entry point `clipforge`
-    ├── commands/                # doctor, templates, validate, preview, render, batch
-    ├── pipeline/
-    │   ├── RenderPipeline.ts    # Điều phối render offline
-    │   ├── LocalServer.ts       # Static server 127.0.0.1 port động
-    │   ├── BrowserRenderer.ts   # Playwright + chụp PNG từng frame
-    │   ├── FfmpegComposer.ts    # Encode MP4, trộn audio, caption SRT
-    │   └── GpuDiagnostics.ts    # Kiểm tra FFmpeg, cờ GPU, WebGL2 probe
-    └── assets/AssetManager.ts   # Đọc/validate manifest, resolve đường dẫn asset
+clipforge/
+├── cli.py                     # Lệnh: doctor, init, validate, tts, preview-assets, preview-beats, render
+├── config.py                  # Dò tìm Blender 5.3, FFmpeg, eSpeak NG, thư mục cache
+├── schema.py                  # Pydantic v2 schema v3.0 (world, beats, actions, overlays, sfx)
+├── pipeline.py                # Điều phối TTS -> timeline.json -> Blender -> Pillow -> FFmpeg
+├── overlays.py                # Dùng Pillow vẽ thẻ UI Shorts ra PNG trong suốt
+├── composer.py                # Dựng filter_complex FFmpeg: video + PNG cards + .ass + SFX + BGM ducking
+├── tts/
+│   ├── vieneu.py              # Tích hợp gói `vieneu` (from vieneu import Vieneu) có cache WAV
+│   └── captions.py            # Tách câu thành cụm 1-3 từ, xử lý tag màu từ khóa, xuất file .ass
+└── blender/
+    ├── runner.py              # Gọi Blender 5.3 chạy nền cho build_assets, preview và render
+    ├── build_scene.py         # Entrypoint trong Blender: dựng world, chạy beats, đặt camera/ánh sáng
+    ├── styles.py              # Shader Cozy Stylized PBR và Toon + Viền đen (LineArt / Freestyle)
+    ├── animator.py            # Nội suy keyframe: CONSTANT khi cắt cảnh, BACK/BEZIER cho pop-in & di chuyển
+    └── generators/            # Thư viện tự sinh 3D assets bằng bpy / bmesh / Curves / Modifiers
+        ├── materials.py       # Vật liệu procedural: gỗ, đất khô/ẩm, rơm, lá, nước, kim loại, bùn
+        ├── terrain.py         # Bồn đất, ruộng nước, địa tầng kèm hộp cắt lát Boolean Cutaway
+        ├── flora.py           # Cây, lá, hoa, quả (xanh/chín/mốc), hệ rễ mọc dài, cỏ dại, cây nền
+        ├── props.py           # Vòm lưới (Wireframe), ống tưới, cốc/bẫy, phên chắn, hàng rào, nhà nhỏ
+        └── creatures_fx.py    # Cá, chim, sên/cua uốn theo đường dẫn; hạt mưa, giọt nước, bọt khí
+
+.agents/skills/
+└── clipforge-shorts/
+    └── SKILL.md               # Quy trình để Agent tự viết kịch bản, tự tạo assets, tự xem ảnh nháp và dựng video
+
+projects/<slug>/
+├── project.json               # Kịch bản world + beats của video
+├── assets.py                  # (Tùy chọn) Code bpy tạo đạo cụ đặc thù riêng cho chủ đề này
+└── models/                    # File .glb được sinh tự động từ assets.py
 ```
 
-## 3. Quy tắc ranh giới module
+## 3. Thiết kế chi tiết từng phân hệ
 
-- `src/shared/**` chỉ chứa TypeScript thuần, dùng chung cho Node và trình duyệt.
-- `src/engine/**` chỉ chạy trong môi trường có DOM/WebGL. Không đọc file cục bộ, không gọi FFmpeg.
-- `src/node/**` chỉ chạy trên Node.js. Asset được phục vụ qua HTTP nội bộ (`127.0.0.1`) để tránh lỗi CORS `file://`.
-- Component và template đăng ký vào registry, không tự tạo `WebGLRenderer`, `EffectComposer` hay vòng lặp render riêng.
-- Chế độ render offline dùng URL `/?mode=render`: Preview UI không được mount để tiết kiệm bộ nhớ và giữ frame sạch.
+### 3.1. Schema kịch bản v3.0 (`clipforge/schema.py`)
 
-## 4. Scene lifecycle trong browser
+Thay thế cấu trúc `shots` rời rạc của v2.0 bằng một bối cảnh giữ nguyên (`world`) và danh sách nhịp kể chuyện (`beats`):
 
-`SceneEngine` (`src/engine/SceneEngine.ts`) điều khiển toàn bộ vòng đời:
+- **`world`**:
+  - `style`: `"cozy_stylized"` (bóng mềm, màu ấm) hoặc `"toon_outline"` (màu bậc thang + viền mực đen).
+  - `kit`: Mẫu bối cảnh gốc từ `generators/terrain.py` (ví dụ `raised_bed_yard`, `rice_paddy_farm`, `custom_stage`).
+  - `objects`: Các vật thể tĩnh hoặc đạo cụ ban đầu tồn tại từ frame 1.
+  - `watermark`: Chữ ký góc khung hình (nếu có).
+- **`beats`** (mỗi beat dài 2 đến 6 giây, bám sát 1 ý thoại):
+  - `id`: Định danh duy nhất của nhịp.
+  - `narration`: Văn bản tiếng Việt có đánh dấu màu từ khóa như `{yellow:lớp rơm khô}`, `{red:mốc xám}`, `{cyan:ống dẫn khí}`, kèm `voice`, `speed`, `pause_after`.
+  - `environment`: `"day"`, `"night"`, hoặc `"rain"` (đổi hướng/màu đèn mặt trời, màu bầu trời và bật hạt mưa).
+  - `camera`:
+    - `preset`: `"isometric"`, `"closeup"`, `"side_cutaway"`, `"top_down"`, hoặc tọa độ `location` + `target` tùy chỉnh.
+    - `transition`: `"cut"` (dùng keyframe `CONSTANT` ở frame biên để không bị trượt máy giữa hai góc khác nhau) hoặc `"move"` (dolly/pan mượt trong nội bộ beat).
+  - `actions`: Danh sách thay đổi trạng thái trên bối cảnh hiện hữu:
+    - `spawn`: Đưa vật thể mới vào cảnh với hiệu ứng `"pop"` (phóng từ 0 lên 1 có độ nảy), `"drop"` (rơi từ trên xuống), hoặc `"grow"`.
+    - `move`: Di chuyển/xoay vật thể dọc danh sách điểm điều khiển.
+    - `morph`: Đổi màu vật liệu, tỉ lệ mọc rễ/thân, hoặc nâng/hạ `water_level`.
+    - `cutaway`: Bật hoặc tắt hộp Boolean cắt mặt trước của đất/nước để lộ cấu trúc ngầm.
+    - `hide`: Ẩn hoặc thu hồi vật thể khỏi cảnh.
+  - `overlays`: Thẻ thông tin 2D hiển thị trong beat:
+    - `time_skip`: Thẻ tua thời gian ở nửa trên màn hình (`>> Sáng hôm sau`, `>> 2 tuần sau`).
+    - `step_badge`: Nhãn tổng kết giải pháp (`LỚP RƠM LÓT`, `BẪY SÊN`, `TƯỚI NHỎ GIỌT`).
+    - `wrong_mark`: Dấu `X` đỏ lớn hoặc thẻ cảnh báo sai lầm (`X CỎ KHÔ`).
+    - `callout`: Nhãn chữ nhỏ chỉ vào vật thể.
+    - `inset_card`: Khung hình phụ giải thích cơ chế so sánh đặt ở nửa trên khung dọc.
+  - `sfx`: Danh sách hiệu ứng âm thanh (`name` trỏ tới `assets/audio/` và `offset` tính bằng giây từ đầu beat).
 
-1. `loadScene(rawScene, { quality })`
-   - Dispose scene cũ nếu có.
-   - Validate lại bằng `parseSceneDefinition`.
-   - Tính `totalFrames = max(1, round(video.durationSeconds * video.fps))`.
-   - Gọi `renderFrame(0)` để kích hoạt segment đầu tiên và compile shader.
-   - Kích hoạt segment (`activate`) gồm: dựng camera, ánh sáng, nạp HDRI (nếu có), tạo material từ `materials[]`, khởi tạo `RenderingEngine`, tạo entity từ component registry hoặc geometry primitive (validate `props` bằng schema của component), tạo effect từ registry, build timeline animation, nạp overlay, chờ `document.fonts.ready`, compile shader.
-2. `renderFrame(frameIndex)`
-   - Kẹp `frameIndex` trong khoảng `[0, totalFrames - 1]`, tính thời gian toàn cục `time = clamped / fps`.
-   - Tìm segment thỏa `startTime <= time < startTime + duration`. Nếu thời điểm nằm ngoài mọi segment, engine dispose segment đang hoạt động, xoá nền bằng màu `render.background`, gỡ biến CSS `--fade` và trả thống kê bằng 0. Nếu segment khác segment đang hoạt động, engine kích hoạt segment mới.
-   - Tính `FrameContext` theo từng segment: `timeSeconds = time - segment.startTime`, `frame` và `totalFrames` của segment, `progress` của segment, `seed`, kích thước video.
-   - Fade-in: nếu segment có `transitionIn.type === "fade"`, engine đặt biến CSS `--fade` trên phần tử cha của canvas. Lớp phủ đen `#clipforge-stage::after` trong `src/preview/styles.css` dùng biến này, với độ mờ `max(0, 1 - timeSeconds / fade.duration)`.
-   - Seek GSAP timeline tới `timeSeconds`, gọi `update(frame)` cho từng component, cập nhật overlay, render bằng composer hoặc renderer trực tiếp.
-   - Trả `EngineStats`: draw calls, triangles, geometries, textures, thời gian render.
-3. `disposeScene()` / `dispose()`
-   - Gọi `dispose` của component, xoá overlay, kill timeline, dispose composer, xoá cache asset, giải phóng toàn bộ resource đã đăng ký với `ResourceTracker`.
+### 3.2. Tích hợp `vieneu` Python SDK & Phụ đề `.ass` (`clipforge/tts/`)
 
-`runtimeBridge.ts` gắn `window.__CLIPFORGE__` gồm `loadScene`, `renderFrame`, `dispose` để Playwright gọi trực tiếp.
+- **Gói chính thức**: Sử dụng gói PyPI `vieneu` (`from vieneu import Vieneu`, mặc định model VieNeu-TTS v3 Turbo 48kHz).
+- **Yêu cầu hệ thống trên Windows**:
+  - Cần cài `eSpeak NG` trên máy (`espeak-ng` trong `PATH` hoặc `C:\Program Files\eSpeak NG`). Lệnh `clipforge doctor` kiểm tra trực tiếp cả `vieneu` lẫn `espeak-ng`.
+  - Khi cài bằng `uv` / `pip` trên Windows CPU dùng thêm `--extra-index-url https://pnnbao97.github.io/llama-cpp-python-v0.3.16/cpu/` (hoặc chạy CUDA trên GPU NVIDIA sẵn có).
+- **Cơ chế tổng hợp và cache**:
+  - Khởi tạo một instance `Vieneu()` duy nhất trong suốt phiên chạy pipeline để không nạp lại model qua từng beat.
+  - Tra cứu giọng đọc dựng sẵn qua `tts.list_preset_voices()` và `tts.get_preset_voice(voice_id)`.
+  - Trước khi đưa vào `tts.infer(text=clean_text, voice=voice_data)`, bộ lọc tách bỏ cú pháp tô màu `{color:từ khóa}` để đọc văn bản sạch, sau đó lưu WAV qua `tts.save(audio, str(wav_path))`. Nếu `speed != 1.0`, điều chỉnh tốc độ qua bộ lọc `atempo` của FFmpeg để giữ cao độ tự nhiên.
+  - Khóa cache SHA-256 tính theo `voice | speed | clean_text` lưu tại `.clipforge-cache/tts/`.
+  - Vẫn giữ chế độ `mode="mock"` tạo sóng âm chuẩn cho chạy unit test tự động không cần tải model.
+- **Tách nhịp phụ đề 1-3 từ (`captions.py`)**:
+  - Dựa trên độ dài âm thanh thực của từng beat và biên độ năng lượng / số âm tiết tiếng Việt, chia câu thoại thành các cụm ngắn **1 đến 3 từ**.
+  - Xuất ra định dạng **SubStation Alpha (`.ass`)** ở độ phân giải `1080x1920`: đặt tại vùng an toàn giữa dưới (`MarginV` khoảng `380-440px` tính từ đáy để không bị giao diện tiêu đề YouTube Shorts che khuất), chữ to viền đen dày, tự đổi mã màu ASS cho các từ có thẻ `{color:...}` và thêm tag `\t` phóng nhẹ khi chuyển cụm.
 
-## 5. Deterministic animation
+### 3.3. Tự tạo 3D Assets & Vòng lặp tự kiểm tra hình ảnh (`clipforge/blender/`)
 
-- Thời gian rời rạc: `t = frameIndex / fps`, không dùng `Date.now()`, `performance.now()` hay delta realtime cho animation. Thời gian đưa vào animation và overlay là thời gian tính từ đầu segment hiện tại (`t - segment.startTime`), nên keyframe có nghĩa trong phạm vi segment.
-- GSAP master timeline ở trạng thái `paused`; mỗi lần render gọi `timeline.totalTime(t, false)`.
-- Mọi yếu tố ngẫu nhiên dùng `createPrng(seed, salt)`; không dùng `Math.random()` trong `src/engine`, `src/components`, `src/templates` (có unit test kiểm tra).
-- Effect procedural như mưa, hạt dòng chảy tính vị trí theo hàm đóng của `timeSeconds`, không tích phân trạng thái giữa các frame.
-- Seek tới bất kỳ frame nào cho kết quả giống nhau trong cùng môi trường (OS, GPU, Chromium).
+- **Không phụ thuộc kho model trả phí**: Mọi vật thể được sinh bằng mã Python của Blender 5.3:
+  - Dùng `Curves` có `bevel_depth` và `taper_object` cho thân cây, cành, rễ ngầm, ống nước, gân lá, vòm uốn.
+  - Dùng stack `Modifiers` (`Subdivision`, `SimpleDeform`, `Displace`, `Array`, `Wireframe`, `Boolean`) để tạo hình khối hữu cơ mềm mại, lưới chắn và mặt cắt địa chất sạch sẽ.
+  - Dùng `Shader Node Tree` (`Noise`, `Voronoi`, `Wave`, `ColorRamp`, `Bump`, `ShaderToRGB`) để tạo chất liệu không cần file texture rời.
+- **Mở rộng tự do cho mọi chủ đề**:
+  - Ngoài bộ kit dựng sẵn trong `clipforge/blender/generators/`, mỗi dự án có thể đặt file `projects/<slug>/assets.py` định nghĩa hàm sinh đạo cụ mới và xuất ra `projects/<slug>/models/<id>.glb`.
+- **Hai cổng kiểm tra thị giác cho Agent**:
+  1. `clipforge preview-assets projects/<slug>`: Chạy Blender chụp 4 góc (trước, cạnh, 3/4, trên) của từng asset mới vào một ảnh lưới `asset_sheet.png`.
+  2. `clipforge preview-beats projects/<slug>/project.json`: Render 1 frame giữa của mỗi beat ở `540x960` ghép thành bảng `storyboard_sheet.png` (có vẽ sẵn khung vùng an toàn UI Shorts và vị trí phụ đề).
+  - Agent đọc trực tiếp 2 ảnh PNG này để phát hiện lỗi xuyên thấu, sai kích thước hoặc che khuất trước khi chạy lệnh `render` bản đầy đủ.
 
-Property animation hỗ trợ: `position`, `rotation`, `scale`, `visible`, `camera.position`, `camera.target`, `camera.orbitAngle`, `material.opacity`, `material.emissiveIntensity`.
+### 3.4. Ghép Thẻ UI 2D & Trộn âm thanh (`clipforge/overlays.py`, `clipforge/composer.py`)
 
-## 6. Component registry
+- **Overlays 2D**: `Pillow` vẽ các thẻ bo góc, đổ bóng, icon mũi tên tua thời gian, dấu `X` đỏ và hộp sơ đồ giải thích ra các file PNG `1080x1920` nền trong suốt, bật tắt theo đúng khoảng thời gian `(start_sec, end_sec)` bằng filter `overlay=enable='between(t,...)'` trong FFmpeg.
+- **Audio Mixer**:
+  - Đặt từng file WAV giọng đọc và từng file SFX vào đúng mốc mili-giây bằng `adelay`.
+  - Nhạc nền (`bgm_path`) lặp vô hạn kèm `sidechaincompress` (hoặc tự động hạ volume theo khoảng thoại) để giọng đọc luôn rõ nét.
+  - Xuất MP4 chuẩn YouTube Shorts: `1080x1920`, `libx264`, `yuv420p`, `aac 192k`, `+faststart`.
 
-Mỗi component là một `ComponentDefinition`:
+## 4. Quy tắc ranh giới module
 
-```ts
-interface ComponentDefinition<TConfig extends z.ZodTypeAny> {
-  id: string;                     // ví dụ "effects.rain-field"
-  category: ComponentCategory;
-  schema: TConfig;                // Zod schema cho props
-  create(config, ctx): ComponentInstance | Promise<ComponentInstance>;
-}
-```
-
-- `ComponentRegistry` là `Map<string, ComponentDefinition>`, đăng ký tĩnh qua `registerBuiltinComponents()`.
-- `ctx` cung cấp `scene`, `assets`, `getMaterial`, `trackObject`, `trackDisposable`, `createRng`.
-- `ComponentInstance` trả về `object3D?`, `update?(frame)`, `dispose?`.
-- Thêm component mới: tạo file trong `src/components/`, gọi `registry.register(...)`; không cần sửa `SceneEngine` hay `RenderingEngine`.
-
-### Built-in components
-
-| ID | Category | Mô tả |
-| :--- | :--- | :--- |
-| `geometry.glb-model` | geometry | Nạp model GLB/glTF cục bộ, override màu/metalness/roughness |
-| `geometry.tube-path` | geometry | Ống dọc theo danh sách điểm |
-| `architecture.cutaway-house` | architecture | Nhà cắt lớp bằng CSG (sub24), mái |
-| `architecture.terrain-slice` | architecture | Lát đất + mặt cỏ |
-| `architecture.staged-building` | architecture | Nhà nhiều tầng dựng theo giai đoạn |
-| `environment.ground-grid` | environment | Lưới nền |
-| `effects.rain-field` | effects | Mưa procedural (InstancedMesh, stateless) |
-| `effects.flow-particles` | effects | Hạt chảy theo spline |
-| `effects.water-level` | effects | Mực nước trong bể tăng dần |
-| `mechanical.exploded-assembly` | mechanical | Cụm trục/bánh răng/vỏ tách lớp và lắp lại |
-| `charts.bar-chart-3d` | charts | Biểu đồ cột 3D động |
-| `scientific.solar-system` | scientific | Hệ mặt trời với quỹ đạo xác định |
-
-## 7. Rendering & quality presets
-
-`RenderingEngine` dùng `THREE.WebGLRenderer` (`antialias`, `powerPreference: "high-performance"`, `preserveDrawingBuffer`), color space sRGB, `PCFSoftShadowMap`, hỗ trợ clipping plane và tone mapping ACES/AgX/Neutral/Linear.
-
-Post-processing dùng package `postprocessing` khi quality khác `preview` và ít nhất một hiệu ứng được bật:
-
-- `RenderPass`
-- `N8AOPostPass` (khi AO bật; tự fallback nếu GPU/context từ chối)
-- `EffectPass`: Bloom (tùy chọn), BrightnessContrast + HueSaturation (color grading), SMAA.
-- Khi có AO, composer tắt MSAA và dùng SMAA để tránh lỗi depth buffer.
-
-| Preset | Shadow map | Antialiasing | AO | Bloom | Color grading | FFmpeg CRF / preset |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `preview` | Off (512) | none | none | Off | Off | 26 / `veryfast` |
-| `standard` | 1024 | SMAA low | none | Off | On | 20 / `medium` |
-| `high` | 2048 | SMAA high | half-res | On | On | 17 / `slow` |
-| `cinematic` | 4096 | SMAA ultra | full-res | On | On | 14 / `slow` |
-
-**Đã áp dụng:** `resolutionScale` qua `renderSize()` trong `src/shared/presets.ts` (preview 0.5, standard và high 1.0, cinematic 1.25). Canvas nội bộ dùng kích thước đã nhân hệ số, trình duyệt co giãn canvas về `video.width x video.height` trước khi chụp PNG. Nhiều scene segment chạy theo `startTime` và `duration`, fade-in dùng biến CSS `--fade`.
-
-**Chưa áp dụng trong v0.1:** DoF (`postprocessing.dof`), `fragments`, clipping plane động từ cấu hình scene, custom GLSL shader, texture map trong material.
-
-## 8. Overlay engine
-
-`OverlayEngine` tạo các phần tử DOM tuyệt đối trong overlay root, chụp chung với WebGL canvas qua `page.screenshot()`:
-
-- `space: "screen"`: định vị theo `position.x` / `position.y` (px hoặc %).
-- `space: "world"`: chiếu `worldPosition` qua camera, ẩn nếu nằm sau camera (`z > 1`).
-- Loại overlay: `title`, `subtitle`, `label`, `callout`, `counter`, `progress`, `legend`, `image`.
-- Hiển thị theo `startTime`/`endTime`; `counter` nội suy `from` → `to` theo `progress`; `progress` cập nhật chiều rộng thanh theo `progress`.
-
-## 9. Pipeline render offline
-
-`RenderPipeline.ts` phối hợp các bước:
-
-1. Validate scene bằng Zod, resolve quality (CLI override hoặc `scene.render.quality`).
-2. Kiểm tra bundle `dist/web/index.html` tồn tại.
-3. Tạo job ID, thư mục tạm `.clipforge-tmp/<jobId>/frames`.
-4. Khởi động `LocalServer` phục vụ `dist/web` và `assets/` trên `127.0.0.1` port động.
-5. `BrowserRenderer` mở Chromium qua Playwright với cờ GPU theo OS/backend, viewport đúng kích thước video, `deviceScaleFactor: 1`.
-6. Chặn mọi request ngoài `127.0.0.1`, `localhost`, `data:`, `blob:` và ghi warning.
-7. Gọi `window.__CLIPFORGE__.loadScene(scene, { quality })`.
-8. Với từng frame: kiểm tra `signal.aborted`, gọi `renderFrame(i)`, chụp `frame_%06d.png`, báo tiến độ.
-9. Gom lỗi `pageerror`/`console.error` và fail job nếu có.
-10. `FfmpegComposer` tạo SRT (nếu có captions và `captionMode` không phải `none`), chạy FFmpeg đọc chuỗi PNG, trộn audio (delay theo `startTime`, volume, fade in/out, `amix`), encode `libx264` + `yuv420p` + AAC, ghi file tạm `<output>.tmp.mp4` rồi rename về đích. Chế độ `burn-in` cháy phụ đề vào hình, `soft` mux phụ đề dạng `mov_text`, `none` bỏ phụ đề.
-11. Với `--format sequence`, pipeline không gọi FFmpeg. Pipeline tạo thư mục đầu ra mới rồi chép từng PNG bằng `COPYFILE_EXCL`; chế độ này không có audio và phụ đề.
-12. Ghi `<output>.report.json`, đóng browser/server (trừ khi dùng chung session của batch), dọn thư mục tạm (trừ khi `--keep-frames` và chưa bị huỷ).
-
-### Xử lý lỗi & huỷ
-
-- `clipforge render` và `batch` dùng `withCancellation` trong `src/node/commands/render.ts`: bắt cả `SIGINT` và `SIGTERM`, gọi `AbortController.abort()`; vòng lặp frame dừng và cleanup trong `finally`.
-- FFmpeg bị kill (`SIGTERM`) khi signal abort, file `.tmp.mp4` bị xoá.
-- Browser luôn được đóng trong `finally`; server cũng vậy.
-- Lệnh `render` in tiến độ mỗi 10 frame trong lúc chụp PNG, kèm phần trăm và ETA bằng giây. Lệnh `batch` tái sử dụng một server và một Chromium cho mọi scene bằng `session`, tạo context mới cho từng video, và in tổng số scene thành công ở cuối.
-
-## 10. CLI & preview
-
-- `src/node/cli.ts` dùng `node:util` `parseArgs`, điều phối 6 lệnh: `doctor`, `templates`, `validate`, `preview`, `render`, `batch`. `--version`/`-v` đọc version từ `package.json`, `--help`/`-h` in hướng dẫn dùng.
-- `doctor` kiểm tra Node, FFmpeg (`libx264`, `aac`), Chromium WebGL2 và in vendor/renderer/backend; cảnh báo SwiftShader hoặc iGPU Intel trên Windows.
-- `render` nhận `--format mp4|sequence`, `--caption-mode burn-in|soft|none`, `--keep-frames` và ghi đè nháp `--width/--height/--fps/--duration/--seed`. Hàm `applyOverrides` rút ngắn segment theo thời lượng mới mà không đổi scene gốc. `batch` dùng chung các cờ quality/gpu/caption/keep-frames, từ chối các cờ riêng của `render`, và tái sử dụng một Chromium trong suốt phiên.
-- `preview` spawn `vite` (dev server) để mở Preview UI: chọn template, quality, play/pause, bước frame, scrubber, sửa JSON và xem stats.
-- Preview UI có validate Zod khi Apply JSON: `SceneEngine.loadScene()` gọi `parseSceneDefinition()`, lỗi hiện bằng `formatZodError()`, scene cũ được nạp lại khi lỗi không phải `SyntaxError`, và các nút điều khiển bị tắt trong lúc nạp. Preview UI chưa nạp file JSON từ đĩa/URL, chưa có form tham số template, chưa có camera inspect và chưa có nút render MP4.
-
-## 11. Asset & offline integrity
-
-- `assets/manifest.json` khai báo `id`, `type`, `path`, `license`, `author`, `sourceUrl?`, `attribution?`, `sha256?`; validate bằng Zod trong `AssetManager`.
-- Đường dẫn asset được resolve trong `assets/`; chặn path traversal ra ngoài.
-- `AssetLoader` cache GLB/texture/HDRI theo đường dẫn trong một phiên scene; dispose khi đổi scene.
-- Render offline chặn network ngoài; phù hợp với yêu cầu không phụ thuộc dịch vụ ngoài.
-- `AssetManager.verifyAll()` tính SHA-256 bằng cách đọc stream từng file, rồi báo danh sách file thiếu (`missing`) và file lệch hash (`mismatches`). Hàm này có test trong `tests/unit/assets.test.ts` và được dùng để kiểm tra manifest thật trong `tests/unit/templates.test.ts`. Pipeline render hiện chỉ gọi `loadManifest()` khi scene có audio track, chưa tự gọi `verifyAll()` trước khi render.
-
-## 12. Giới hạn đã biết của v0.1
-
-- `fragments` được parse nhưng chưa resolve. `postprocessing.dof` được parse nhưng renderer chưa áp dụng.
-- Preview UI còn tối giản: chưa nạp JSON từ đĩa/URL, chưa có form tham số template, chưa có camera inspect, chưa có nút render MP4 trong UI.
-- Chưa có resume job/checkpoint, nên `skippedResumedFrames` trong báo cáo luôn bằng 0. Chưa có streaming frame thẳng vào FFmpeg, video vẫn qua chuỗi PNG trung gian.
-- Batch vẫn chạy tuần tự từng scene, dù dùng chung một Chromium và server. Batch chưa ghi file báo cáo tổng hợp, chỉ in số scene thành công và mỗi scene có file `<output>.report.json` riêng.
-- Chưa cài đặt clipping plane động từ cấu hình scene, custom GLSL shader, texture map trong material.
-- Chưa đóng gói font cục bộ cho overlay/caption.
-
-## 13. Third-party license notes
-
-- GSAP dùng theo Standard "No Charge" License: được phép dùng trong engine lập trình/JSON này, nhưng không được dùng để xây dựng công cụ visual no-code/low-code animation builder cạnh tranh với Webflow.
-- Các dependency khác giữ license riêng (Three.js MIT, postprocessing Zlib, three-bvh-csg MIT, n8ao CC0-1.0, Zod MIT, Playwright Apache-2.0, Vite MIT, Vitest MIT).
-- Mã nguồn ClipForge phát hành theo MIT (`LICENSE`).
+- `clipforge/blender/**` là nơi duy nhất import `bpy`, `bmesh`, `mathutils` và chỉ chạy bên trong tiến trình Python của Blender 5.3. Dữ liệu giao tiếp giữa host Python và Blender đi qua file `timeline.json` đã giải quyết xong toàn bộ đường dẫn và số frame.
+- `clipforge/tts/**`, `clipforge/overlays.py`, `clipforge/composer.py` chạy trên Python 3.12 của dự án (`.venv`), không phụ thuộc môi trường Python nội bộ của Blender.
+- Mọi thao tác sinh ngẫu nhiên (rải rơm, cỏ, hạt mưa, cây nền) bắt buộc nhận `seed` cố định từ `project.json` để render lại bất kỳ frame nào cũng cho kết quả giống hệt nhau.
