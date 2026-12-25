@@ -1,5 +1,8 @@
 """Unit and FFmpeg integration tests for ClipForge Python core."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -151,3 +154,21 @@ def test_real_ffmpeg_compose_with_ass_overlays_sfx_and_bgm(tmp_path: Path) -> No
     )
     assert out_mp4.is_file()
     assert out_mp4.stat().st_size > 1000
+
+
+def test_cli_outputs_vietnamese_cleanly_under_cp1252_pipe() -> None:
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "clipforge.cli",
+            "validate",
+            "projects/rice_fish_shorts/project.json",
+        ],
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
+    assert "Nuôi cá trong ruộng lúa".encode() in proc.stdout

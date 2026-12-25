@@ -20,6 +20,13 @@ from clipforge.tts.vieneu import VieNeuTTS, write_srt
 app = typer.Typer(help="ClipForge: Python 3D video workflow with Blender and VieNeu-TTS.")
 
 
+@app.callback()
+def _configure_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 @app.command()
 def version() -> None:
     """Print ClipForge version."""
