@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import ffmpegStatic from "ffmpeg-static";
 import { chromium } from "playwright";
 import type { GpuInfo } from "../../shared/types/core.js";
 
@@ -17,7 +18,8 @@ export interface FfmpegCheckResult {
 }
 
 export function getFfmpegExecutable(): string {
-  return process.env.CLIPFORGE_FFMPEG_PATH || "ffmpeg";
+  const bundled = typeof ffmpegStatic === "string" ? ffmpegStatic : undefined;
+  return process.env.CLIPFORGE_FFMPEG_PATH || bundled || "ffmpeg";
 }
 
 export function getChromiumLaunchArgs(backend: GpuBackendOption = "auto"): string[] {

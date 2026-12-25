@@ -9,6 +9,7 @@
     "clipforge": "./dist/node/cli.js"
   },
   "scripts": {
+    "postinstall": "playwright install chromium",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
@@ -29,6 +30,7 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
+    "ffmpeg-static": "^5.3.0",
     "gsap": "^3.15.0",
     "n8ao": "^1.9.3",
     "postprocessing": "^6.39.0",
