@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a new component, template, CLI option, or engine capability
+description: Suggest a new procedural 3D generator, stage kit, overlay card, TTS/caption feature, or CLI option
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -7,14 +7,14 @@ body:
     id: problem
     attributes:
       label: Problem or use case
-      description: What are you trying to create or automate?
+      description: What kind of 3D Short or workflow are you trying to create or automate?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: Proposed solution
-      description: Describe the behavior, CLI flag, component schema, or template parameters you expect.
+      description: Describe the behavior, Schema v3.0 fields, generator parameters, or CLI flags you expect.
     validations:
       required: true
   - type: dropdown
@@ -22,11 +22,12 @@ body:
     attributes:
       label: Area
       options:
-        - Component
-        - Template
-        - Engine / rendering
-        - CLI / pipeline
-        - Preview UI
+        - Procedural 3D generator / stage kit
+        - Blender rendering / animation / styles
+        - Schema v3.0 / timeline pipeline
+        - VieNeu-TTS / ASS captions / audio mixer
+        - 2D Shorts overlay cards
+        - CLI / agent preview sheets
         - Documentation / tooling
         - Other
   - type: textarea

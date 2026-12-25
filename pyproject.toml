@@ -1,16 +1,30 @@
 [project]
 name = "clipforge"
 version = "0.2.0"
-description = "Python-based 3D video generation workflow using Blender and VieNeu-TTS"
+description = "Agent-first Python 3D YouTube Shorts engine powered by Blender, VieNeu-TTS, Pillow, and FFmpeg."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
+keywords = [
+    "blender",
+    "3d-animation",
+    "youtube-shorts",
+    "vieneu-tts",
+    "text-to-speech",
+    "ffmpeg",
+    "procedural-generation",
+]
 dependencies = [
     "pydantic>=2.10.0",
     "typer>=0.15.0",
     "pillow>=11.0.0",
     "vieneu>=3.9.1",
 ]
+
+[project.urls]
+Repository = "https://github.com/nghiaxh/clipforge"
+Issues = "https://github.com/nghiaxh/clipforge/issues"
+Changelog = "https://github.com/nghiaxh/clipforge/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

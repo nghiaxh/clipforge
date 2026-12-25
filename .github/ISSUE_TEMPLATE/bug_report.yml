@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a rendering, CLI, template, or preview issue
+description: Report a rendering, Blender generator, TTS/caption, CLI, or schema issue
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -11,27 +11,27 @@ body:
     id: version
     attributes:
       label: ClipForge version / commit
-      placeholder: "0.1.0 or commit SHA"
+      placeholder: "0.2.0 or commit SHA"
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: OS, Node.js, FFmpeg versions
-      placeholder: "Windows 11, Node 26.15.1, FFmpeg 9.1"
+      label: OS, Python, Blender, and FFmpeg versions
+      placeholder: "Windows 11, Python 3.12, Blender 5.3, FFmpeg 7.1"
     validations:
       required: true
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `clipforge doctor`
+      label: Output of `uv run clipforge doctor`
       render: shell
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run `node dist/node/cli.js render examples/data-visualization.json`
+        1. Run `uv run clipforge render projects/demo.json --tts-mode mock`
         2. ...
     validations:
       required: true
@@ -49,7 +49,7 @@ body:
     validations:
       required: true
   - type: textarea
-    id: scene
+    id: project
     attributes:
-      label: Minimal scene JSON or template parameters
+      label: Minimal `project.json` (or `assets.py` snippet)
       render: json
