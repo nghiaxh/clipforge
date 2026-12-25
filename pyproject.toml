@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2.10.0",
     "typer>=0.15.0",
     "pillow>=11.0.0",
+    "vieneu>=3.9.1",
 ]
 
 [project.optional-dependencies]
@@ -19,6 +20,9 @@ dev = [
 
 [project.scripts]
 clipforge = "clipforge.cli:app"
+
+[[tool.uv.index]]
+url = "https://pnnbao97.github.io/llama-cpp-python-v0.3.16/cpu/"
 
 [build-system]
 requires = ["hatchling"]
