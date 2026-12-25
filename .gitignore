@@ -1,11 +1,24 @@
-node_modules/
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 dist/
-output/
-.clipforge-tmp/
+build/
 coverage/
+.coverage
+
+# ClipForge runtime & outputs
+.clipforge-cache/
+output/
+*.blend
+*.blend1
+
+# Logs & OS
 *.log
-# Generated scenes stay local; keep the directory itself
-scenes/*
-!scenes/.gitkeep
 .DS_Store
 Thumbs.db
