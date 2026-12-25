@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 concurrency:
@@ -11,68 +12,54 @@ concurrency:
 
 jobs:
   quality:
-    name: Quality (${{ matrix.os }}, Node ${{ matrix.node }})
+    name: Quality (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: [22]
+        python-version: ["3.12"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
         with:
-          node-version: ${{ matrix.node }}
-          cache: npm
+          enable-cache: true
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Python
+        run: uv python install ${{ matrix.python-version }}
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Check formatting
-        run: npm run format:check
-
-      - name: Type check
-        run: npm run typecheck
-
-      - name: Build browser bundle and CLI
-        run: npm run build
-
-      - name: Unit tests
-        run: npm run test:unit
-
-  integration:
-    name: Render integration (ubuntu-latest)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install FFmpeg
+      - name: Install FFmpeg (Ubuntu)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           ffmpeg -version
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        with:
+          ffmpeg-version: release
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Sync dependencies
+        run: uv sync --locked --extra dev --python ${{ matrix.python-version }}
 
-      - name: Build browser bundle and CLI
-        run: npm run build
+      - name: Lint with Ruff
+        run: uv run ruff check .
 
-      - name: Integration tests (Playwright + FFmpeg)
-        run: npm run test:integration
+      - name: Check formatting with Ruff
+        run: uv run ruff format --check .
+
+      - name: Run unit and FFmpeg integration tests
+        run: uv run pytest -q
+
+      - name: CLI and project schema smoke check
+        run: |
+          uv run clipforge version
+          uv run clipforge doctor
+          uv run clipforge voices
+          uv run clipforge validate projects/demo.json
+          uv run clipforge validate projects/rice_fish_shorts/project.json
