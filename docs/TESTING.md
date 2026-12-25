@@ -1,16 +1,23 @@
 # Kiểm thử & Xác minh (Testing)
 
-## 1. Công cụ kiểm thử
+## 1. Công cụ kiểm thử & Chất lượng mã nguồn
 
-ClipForge sử dụng `pytest` cho unit/integration tests và `ruff` cho kiểm tra mã nguồn Python 3.12.
+ClipForge sử dụng `pytest` cho unit/FFmpeg integration tests và `ruff` cho kiểm tra lint + định dạng mã nguồn Python (cả cục bộ và trên GitHub Actions CI cho Ubuntu & Windows).
 
 ```powershell
+# Đồng bộ môi trường kèm gói dev (pytest, ruff)
+uv sync --extra dev
+
 # Chạy toàn bộ test
-.venv\Scripts\pytest.exe -q
+uv run pytest -q
 
 # Kiểm tra lint và định dạng
-.venv\Scripts\ruff.exe check .
-.venv\Scripts\ruff.exe format --check clipforge tests
+uv run ruff check .
+uv run ruff format --check .
+
+# Xác thực các kịch bản mẫu Schema v3.0
+uv run clipforge validate projects/demo.json
+uv run clipforge validate projects/rice_fish_shorts/project.json
 ```
 
 ## 2. Phạm vi các bài test tự động (`tests/`)
@@ -20,11 +27,11 @@ ClipForge sử dụng `pytest` cho unit/integration tests và `ruff` cho kiểm 
 - `tests/test_schema_v3.py`: Kiểm tra ràng buộc sống còn của `world` + `beats` (cấm trùng `id`, cấm gọi `action` lên đạo cụ chưa `spawn`, kiểm tra tính liên tục không chồng lấp của `start_frame` / `end_frame`).
 - `tests/test_overlays.py`: Kiểm tra bộ vẽ `Pillow` cho cả 5 loại thẻ UI Shorts (`time_skip`, `step_badge`, `wrong_mark`, `callout`, `inset_card`) và `watermark` trên nền RGBA trong suốt.
 
-## 3. Kiểm tra trực quan trên Blender 5.3
+## 3. Kiểm tra trực quan trên Blender 5.x
 
-Trước khi render video dài, chạy 2 cổng kiểm tra ảnh nháp:
+Trước khi render video dài, chạy 2 cổng kiểm tra ảnh nháp (không chạy trên GitHub-hosted CI, dùng trực tiếp trên máy phát triển có cài Blender 5.x):
 
 ```powershell
-.venv\Scripts\clipforge.exe preview-assets projects/demo.json --output output/demo_assets.png
-.venv\Scripts\clipforge.exe preview-beats projects/demo.json --output output/demo_storyboard.png
+uv run clipforge preview-assets projects/rice_fish_shorts --output output/rice_fish_assets.png
+uv run clipforge preview-beats projects/rice_fish_shorts/project.json --output output/rice_fish_storyboard.png
 ```

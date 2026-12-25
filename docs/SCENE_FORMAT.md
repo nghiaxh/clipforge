@@ -39,7 +39,8 @@ Mỗi dự án ClipForge v3.0 mô tả một bối cảnh 3D xuyên suốt (`wor
   - `"rice_paddy"`: Sinh tự động đồng cỏ, suối nước, nhà sàn mái lá, cây nền, `stage_paddy`, `stage_water` và `cutaway_box`.
   - `"none"`: Sân khấu trống (chỉ có `cutaway_box`).
 - `props`: Danh sách đạo cụ (`PropSpec`) xuất hiện ngay từ frame 1:
-  - `kind`: `raised_bed`, `paddy_field`, `strawberry_plant`, `rice_cluster`, `weed_patch`, `straw_mulch`, `hoop_net`, `drip_pipe`, `cup_trap`, `bamboo_gate`, `watering_can`, `farm_hut`, `tree_backdrop`, `bird`, `fish`, `slug`, `crab`, các hình khối cơ bản (`cube`, `sphere`, `cylinder`, `cone`, `torus`, `plane`) hoặc `glb` (kèm `model_path`).
+  - `kind`: `raised_bed`, `paddy_field`, `soil_cutaway`, `water_body`, `plant_row`, `strawberry_plant`, `rice_cluster`, `weed_patch`, `straw_mulch`, `hoop_net`, `drip_pipe`, `cup_trap`, `bamboo_gate`, `watering_can`, `farm_hut`, `fence`, `tree_backdrop`, `bird`, `fish`, `slug`, `crab`, các hình khối cơ bản (`cube`, `sphere`, `cylinder`, `cone`, `torus`, `plane`) hoặc `glb` (kèm `model_path`).
+  - `material`: `"auto"`, `"wood"`, `"soil_dry"`, `"soil_wet"`, `"mud"`, `"straw"`, `"leaf"`, `"water"`, `"bamboo"`, `"metal"`, `"stone"`, `"glass"`.
 
 ## 3. Nhịp kể chuyện (`beats[]`)
 

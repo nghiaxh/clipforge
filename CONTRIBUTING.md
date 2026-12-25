@@ -1,88 +1,77 @@
 # Contributing to ClipForge
 
-Thanks for your interest in improving ClipForge! This guide covers the basics.
+Thanks for your interest in improving ClipForge! This guide covers local setup, architecture boundaries, and quality checks.
 
 ## Development Setup
 
-```bash
-npm install
-npx playwright install chromium
-npm run build
-npm run test:unit
+```powershell
+uv sync --extra dev
+uv run clipforge doctor
+uv run pytest -q
 ```
 
 Requirements:
 
-- Node.js >= 22
-- FFmpeg with `libx264` and `aac` in `PATH` (or set `CLIPFORGE_FFMPEG_PATH`) for integration tests and rendering
-- Chromium installed via Playwright for browser/integration tests
+- **Python >= 3.11** and [`uv`](https://docs.astral.sh/uv/)
+- **FFmpeg** with `libx264`, `aac`, and `libass` in `PATH` (or `CLIPFORGE_FFMPEG_PATH`) for FFmpeg composition tests and video rendering
+- **Blender 5.x** in `PATH` (or `CLIPFORGE_BLENDER_PATH`) for 3D asset previews, beat storyboards, and full renders
+- **eSpeak NG** installed on the system if testing real Vietnamese synthesis with `vieneu` (`--tts-mode mock` works without it)
 
 ## Project Layout
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/shared` | Isomorphic schema, types, presets, PRNG (no DOM, Node, or Three.js) |
-| `src/engine` | Browser-only runtime: scene lifecycle, animation, rendering, overlays, assets |
-| `src/components` | Component registry and built-in components |
-| `src/templates` | Template registry and pure `(params) => SceneDefinition` builders |
-| `src/node` | CLI, offline render pipeline, FFmpeg composer, GPU diagnostics |
-| `src/preview` | Minimal Vite preview UI |
-| `tests/unit` | Fast Vitest tests (no browser/GPU required) |
-| `tests/integration` | Playwright + FFmpeg end-to-end tests |
+| `clipforge/cli.py` | Typer CLI commands (`version`, `doctor`, `voices`, `init`, `validate`, `tts`, `preview-assets`, `preview-beats`, `render`) |
+| `clipforge/schema.py` | Pydantic v2 Schema v3.0 (`world`, `beats`, `actions`, `overlays`, `sfx`) and cross-beat prop validation |
+| `clipforge/pipeline.py` | End-to-end orchestration: TTS -> `timeline.json` -> Blender -> Pillow overlays -> FFmpeg |
+| `clipforge/previews.py` | 4-angle asset contact sheets and Shorts safe-zone storyboard preview sheets |
+| `clipforge/overlays.py` | Pillow RGBA 2D retention cards and watermark renderer |
+| `clipforge/composer.py` | FFmpeg `filter_complex` builder for frames, PNG overlays, `.ass` captions, SFX, and ducked BGM |
+| `clipforge/tts/` | `vieneu` SDK adapter, WAV caching, `.srt` and 1-3 word colored `.ass` subtitle generation |
+| `clipforge/blender/` | Scripts executed inside Blender's bundled Python (`bpy`, `bmesh`, `mathutils`): styles, animator, scene builder, and procedural `generators/` |
+| `projects/` | Starter and reference Shorts projects (`demo.json`, `rice_fish_shorts/`) |
+| `tests/` | `pytest` unit and FFmpeg integration tests |
 
-## Adding a Component
+## Architecture Boundaries
 
-1. Create or extend a module under `src/components/builtin/` and call `registry.register({ ... })`.
-2. Define a Zod `schema` for its props and validate/return an `object3D` plus an optional deterministic `update(frame)`.
-3. Register any GPU resources through `ctx.trackObject()` / `ctx.trackDisposable()`.
-4. Do **not** use `Math.random()` or wall-clock time — use `ctx.createRng(salt)` and `frame.timeSeconds` / `frame.progress`.
-5. Add or update a template that exercises the component and run the template smoke tests.
+- **Isolate Blender imports**: Only modules under `clipforge/blender/` (and per-project `projects/<slug>/assets.py`) may import `bpy`, `bmesh`, or `mathutils`. Host Python communicates with Blender exclusively via serialized JSON (`timeline.json`) and CLI arguments.
+- **Deterministic generation**: Any procedural scatter (straw, weeds, rain, trees) must derive randomness from a fixed `seed` so frame output is reproducible.
+- **Keep `mock` TTS working offline**: Unit tests and CI run without downloading large TTS weights or requiring GPU/Blender binaries unless explicitly testing local 3D renders.
 
-## Adding a Template
+## Adding a Procedural 3D Prop Generator
 
-1. Add `src/templates/<id>.ts` exporting a `TemplateDefinition` with `paramsSchema`, `defaultParams`, presets, and `buildScene(params)`.
-2. `buildScene` must be a pure function returning a `parseSceneDefinition(...)`-validated scene.
-3. Register it in `src/templates/registry.ts`.
-4. Run `npm run examples:export` and commit the generated `examples/<id>.json`.
-5. Run `npm run typecheck && npm run test:unit`.
+1. Implement the geometry builder under `clipforge/blender/generators/` (`terrain.py`, `flora.py`, `props.py`, or `creatures_fx.py`) using real-world meter scale and materials from `generators/materials.py`.
+2. Register the new kind in `clipforge/blender/generators/registry.py` and add its literal name to `PropKind` in `clipforge/schema.py`.
+3. Inspect the model from 4 angles before using it in a scene:
+   ```powershell
+   uv run clipforge preview-assets --kinds <new_kind> --output output/test_asset.png
+   ```
+4. Add or update schema/unit tests under `tests/`.
 
-## Coding Standards
+For one-off topic-specific props, keep the core registry clean and define `BUILDERS` inside `projects/<slug>/assets.py` instead.
 
-- TypeScript strict mode; avoid `any`.
-- Keep shared code free of DOM/Node/Three.js imports.
-- Use seeded PRNG (`createPrng`) rather than `Math.random()` in deterministic code.
-- Match the repository style: 2-space indentation, double quotes, trailing commas (see `.editorconfig`).
-- Write clear commit messages (Conventional Commits style such as `feat:`, `fix:`, `test:`, `docs:`).
+## Quality Commands
 
-## Scripts
-
-| Script | Description |
+| Command | Description |
 | :--- | :--- |
-| `npm run lint` | Check source, scripts, tests and configuration using Biome |
-| `npm run format` | Apply Biome formatting before committing |
-| `npm run format:check` | Check formatting without writing files, as in CI |
-| `npm run typecheck` | Strict TypeScript check |
-| `npm run build` | Build browser bundle and Node CLI |
-| `npm run test:unit` | Unit tests |
-| `npm run test:integration` | Playwright + FFmpeg integration tests |
-| `npm test` | All tests |
-| `npm run examples:export` | Regenerate `examples/*.json` from templates |
-| `npm run assets:generate` | Regenerate procedural sample assets |
-| `npm run clipforge -- <cmd>` | Run the CLI from source via `tsx` |
+| `uv run ruff check .` | Lint all Python source and test files |
+| `uv run ruff format .` | Format Python code (100-char line length, 4-space indent) |
+| `uv run ruff format --check .` | Verify formatting without modifying files (used in CI) |
+| `uv run pytest -q` | Run unit and FFmpeg composition tests |
+| `uv run clipforge validate <path>` | Validate a `project.json` against Schema v3.0 |
 
 ## Pull Requests
 
-- Keep changes focused and describe the motivation.
-- Add or update tests for behavior changes.
-- Ensure `npm run typecheck && npm run build && npm run test:unit` passes locally.
-- Integration tests (`npm run test:integration`) must pass when touching the render pipeline or templates.
-- Update `README.md`, `CHANGELOG.md`, and relevant docs when user-facing behavior changes.
+- Keep changes focused and follow Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`).
+- Ensure `uv run ruff check .`, `uv run ruff format --check .`, and `uv run pytest -q` pass locally.
+- Validate example projects (`projects/demo.json`, `projects/rice_fish_shorts/project.json`) if touching `clipforge/schema.py` or `clipforge/pipeline.py`.
+- Update `README.md`, `CHANGELOG.md`, and `docs/` when user-facing behavior or Schema v3.0 fields change.
 
 ## Reporting Issues
 
 Use the GitHub issue templates and include:
 
-- ClipForge version / commit
-- OS, Node version, FFmpeg version
-- Output of `node dist/node/cli.js doctor`
-- Minimal `scene.json` or template ID reproducing the problem
+- ClipForge version (`uv run clipforge version`) or commit SHA
+- OS, Python version, Blender version, and FFmpeg version
+- Output of `uv run clipforge doctor`
+- Minimal `project.json` (and `assets.py` if applicable) reproducing the issue
